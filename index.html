@@ -1,1 +1,90 @@
 
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>わが家OS</title>
+<style>
+body {
+  font-family: sans-serif;
+  background: #f2f5f8;
+  color: #263445;
+  margin: 0;
+  padding: 20px;
+}
+h1 { color: #315b85; }
+.card {
+  background: white;
+  padding: 18px;
+  margin: 15px 0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px #ddd;
+}
+input, button {
+  padding: 12px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+button {
+  background: #315b85;
+  color: white;
+  border: none;
+}
+li { margin: 12px 0; }
+</style>
+</head>
+<body>
+<h1>🏠 わが家OS</h1>
+<p id="today"></p>
+
+<div class="card">
+<h2>📅 家族の予定</h2>
+<ul id="events">
+<li>学校・家族の予定をここに追加</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>🎒 明日の持ち物</h2>
+<ul id="items"></ul>
+<input id="itemInput" placeholder="持ち物を入力">
+<button onclick="addItem()">追加</button>
+</div>
+
+<div class="card">
+<h2>🛒 買い物リスト</h2>
+<ul id="shopping"></ul>
+<input id="shopInput" placeholder="買うものを入力">
+<button onclick="addShop()">追加</button>
+</div>
+
+<script>
+document.getElementById("today").textContent =
+new Date().toLocaleDateString("ja-JP", {
+year:"numeric", month:"long", day:"numeric",
+weekday:"long"
+});
+
+function addItem() {
+ const input = document.getElementById("itemInput");
+ if (!input.value.trim()) return;
+ addToList("items", input.value);
+ input.value = "";
+}
+function addShop() {
+ const input = document.getElementById("shopInput");
+ if (!input.value.trim()) return;
+ addToList("shopping", input.value);
+ input.value = "";
+}
+function addToList(id, value) {
+ const li = document.createElement("li");
+ li.textContent = value;
+ document.getElementById(id).appendChild(li);
+}
+</script>
+</body>
+</html>
