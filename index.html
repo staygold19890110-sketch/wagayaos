@@ -58,14 +58,19 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 .legend-manual{background:#dce9f7}
 .supply-date{font-weight:bold;color:#315b85;margin:13px 0 5px}
 .supply-child{font-size:12px;color:#718096;margin-left:5px}
-.supply-ai-item{padding:8px 10px;margin:4px 0;background:#e5f5eb;border-left:4px solid #36a269;border-radius:7px;font-size:14px}
+.supply-ai-item{display:flex;align-items:center;gap:7px;padding:8px 10px;margin:4px 0;background:#e5f5eb;border-left:4px solid #36a269;border-radius:7px;font-size:14px}
+.supply-ai-item span{flex:1;overflow-wrap:anywhere}
+.hide-ai{background:#718096;font-size:11px;padding:6px 8px;flex-shrink:0}
 .supply-manual-item{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:4px 0;background:#e8f0fa;border-left:4px solid #4b83bd;border-radius:7px}
 .supply-manual-item input[type=checkbox]{width:21px;height:21px;margin:0;flex-shrink:0}
 .supply-manual-item span{flex:1;font-size:14px;overflow-wrap:anywhere}
 .supply-manual-item .delete{flex-shrink:0}
 .supply-section-title{font-size:13px;font-weight:bold;color:#536579;margin:12px 0 5px}
+.supply-add-date{max-width:155px;flex:0 0 155px}
+.supply-add-row input{margin:0}
+.supply-add-row button{flex-shrink:0}
+.supply-empty{font-size:13px;color:#718096;padding:5px 0}
 
-/* 時間割表示画面 */
 #timetableModal{
 position:fixed;
 top:0;
@@ -110,8 +115,9 @@ max-width:360px;
 @media(max-width:650px){
 .layout{grid-template-columns:1fr}
 .day{min-height:65px}
+.supply-add-row{flex-wrap:wrap}
+.supply-add-date{max-width:none;flex:1 1 100%}
 }
-
 @media(min-width:1000px){
 body{padding:20px}
 .layout{grid-template-columns:1.8fr 1fr;gap:18px}
@@ -140,7 +146,6 @@ body{padding:20px}
 <div id="app" class="hidden">
 <div class="layout">
 
-<!-- 左：大きくしたカレンダー -->
 <section class="card">
 <div class="monthbar">
 <button id="prevMonth">‹</button>
@@ -164,7 +169,6 @@ body{padding:20px}
 </div>
 </section>
 
-<!-- 右：家族の情報 -->
 <section>
 
 <div class="card">
@@ -176,7 +180,6 @@ body{padding:20px}
 <p class="timetable-note">タップすると大きく表示。画像の登録・変更もここからできます。</p>
 </div>
 
-<!-- AIと手動入力をまとめた学校の持ち物 -->
 <div class="card">
 <h2>🎒 学校の持ち物</h2>
 <p class="supply-note">AIが読み取った持ち物と、家族が手動で追加した持ち物をまとめて表示します。</p>
@@ -194,8 +197,9 @@ AI読み取り
 
 <div id="schoolSupplies">読み込み中...</div>
 
-<div class="supply-section-title">手動で持ち物を追加</div>
-<div class="addrow">
+<div class="supply-section-title">✍️ 手動で持ち物を追加</div>
+<div class="addrow supply-add-row">
+<input type="date" id="itemDate" class="supply-add-date">
 <input id="itemInput" placeholder="例：絵の具セット">
 <button id="addItem">追加</button>
 </div>
@@ -275,11 +279,17 @@ var aiData={brother:null,sister:null};
 var manualSupplies=[];
 var manualListener=null;
 var shoppingListener=null;
+var eventListener=null;
+var hiddenListener=null;
+var hiddenAI={};
 
 document.getElementById("today").textContent=
 today.toLocaleDateString("ja-JP",{
 year:"numeric",month:"long",day:"numeric",weekday:"long"
 });
+
+/* 手動持ち物の日付欄は今日を初期値にする */
+document.getElementById("itemDate").value=dateString(new Date());
 
 document.getElementById("loginButton").onclick=function(){
 var email=document.getElementById("email").value.trim();
@@ -300,6 +310,7 @@ listenShopping();
 listenEvents();
 listenTimetables();
 listenAISupplies();
+listenHiddenAISupplies();
 }else{
 if(timetableListener){
 timetableListener();
@@ -313,15 +324,25 @@ if(shoppingListener){
 shoppingListener();
 shoppingListener=null;
 }
+if(eventListener){
+eventListener();
+eventListener=null;
+}
+if(hiddenListener){
+hiddenListener();
+hiddenListener=null;
+}
 aiListeners.forEach(function(unsubscribe){
 unsubscribe();
 });
 aiListeners=[];
 aiData={brother:null,sister:null};
 manualSupplies=[];
+hiddenAI={};
 }
 });
 
+/* 手動持ち物の読み込み */
 function listenManualSupplies(){
 if(manualListener)manualListener();
 
@@ -332,7 +353,8 @@ var data=record.data();
 manualSupplies.push({
 id:record.id,
 text:data.text||"",
-done:!!data.done
+done:!!data.done,
+date:data.date||""
 });
 });
 renderSchoolSupplies();
@@ -342,6 +364,7 @@ document.getElementById("schoolSupplies").textContent=
 });
 }
 
+/* 買い物リスト */
 function listenShopping(){
 if(shoppingListener)shoppingListener();
 
@@ -383,6 +406,7 @@ document.getElementById("message").textContent="買い物リストを読み込�
 });
 }
 
+/* 買い物リストの追加 */
 function addItem(name,inputId){
 var input=document.getElementById(inputId);
 var value=input.value.trim();
@@ -399,15 +423,49 @@ document.getElementById("message").textContent="追加できませんでした�
 });
 }
 
-document.getElementById("addItem").onclick=function(){
-addItem("items","itemInput");
+/* 手動持ち物は日付も保存 */
+function addManualSupply(){
+var input=document.getElementById("itemInput");
+var dateInput=document.getElementById("itemDate");
+var value=input.value.trim();
+var date=dateInput.value;
+
+if(!value){
+alert("持ち物を入力してください。");
+return;
+}
+if(!date){
+alert("日付を選択してください。");
+return;
+}
+
+db.collection("items").add({
+text:value,
+date:date,
+done:false,
+createdAt:firebase.firestore.FieldValue.serverTimestamp()
+}).then(function(){
+input.value="";
+}).catch(function(){
+document.getElementById("message").textContent="持ち物を追加できませんでした。";
+});
+}
+
+document.getElementById("addItem").onclick=addManualSupply;
+
+document.getElementById("itemInput").onkeydown=function(event){
+if(event.key==="Enter")addManualSupply();
 };
+
 document.getElementById("addShop").onclick=function(){
 addItem("shopping","shopInput");
 };
 
+/* カレンダー */
 function listenEvents(){
-db.collection("familyEvents").onSnapshot(function(snapshot){
+if(eventListener)eventListener();
+
+eventListener=db.collection("familyEvents").onSnapshot(function(snapshot){
 events=[];
 snapshot.forEach(function(record){
 var data=record.data();
@@ -692,6 +750,48 @@ aiListeners.push(unsubscribe);
 });
 }
 
+/* 非表示にしたAI持ち物をFirebaseから読み込む */
+function listenHiddenAISupplies(){
+if(hiddenListener)hiddenListener();
+
+hiddenListener=db.collection("hiddenAISupplies").onSnapshot(function(snapshot){
+hiddenAI={};
+
+snapshot.forEach(function(record){
+hiddenAI[record.id]=true;
+});
+
+renderSchoolSupplies();
+},function(){
+document.getElementById("schoolSupplies").textContent=
+"非表示設定を読み込めませんでした。";
+});
+}
+
+/* 同じ子ども・日付・持ち物なら同じIDにする */
+function getAIHideId(child,date,thing){
+return child+"_"+date+"_"+encodeURIComponent(String(thing));
+}
+
+function isAIHidden(child,date,thing){
+return !!hiddenAI[getAIHideId(child,date,thing)];
+}
+
+/* AI持ち物を非表示にする */
+function hideAISupply(child,date,thing){
+var id=getAIHideId(child,date,thing);
+
+db.collection("hiddenAISupplies").doc(id).set({
+child:child,
+date:date,
+text:String(thing),
+hidden:true,
+createdAt:firebase.firestore.FieldValue.serverTimestamp()
+}).catch(function(){
+alert("非表示にできませんでした。通信を確認してください。");
+});
+}
+
 /* AIと手動の持ち物をまとめて表示 */
 function renderSchoolSupplies(){
 var area=document.getElementById("schoolSupplies");
@@ -731,30 +831,52 @@ return a.date.localeCompare(b.date);
 });
 
 var hasContent=false;
-
-if(aiEntries.length){
 var aiTitle=document.createElement("div");
 aiTitle.className="supply-section-title";
 aiTitle.textContent="🤖 AIが読み取った持ち物";
-area.appendChild(aiTitle);
+
+var aiVisibleCount=0;
 
 aiEntries.forEach(function(entry){
 if(entry.date<todayKey)return;
 
+var visibleThings=entry.things.filter(function(thing){
+return !isAIHidden(entry.child,entry.date,thing);
+});
+
+if(visibleThings.length===0)return;
+
+if(aiVisibleCount===0)area.appendChild(aiTitle);
+
 hasContent=true;
+aiVisibleCount++;
+
 var heading=document.createElement("div");
 heading.className="supply-date";
 heading.textContent=entry.date+"（"+(entry.child==="brother"?"兄":"妹")+"）";
 area.appendChild(heading);
 
-entry.things.forEach(function(thing){
+visibleThings.forEach(function(thing){
 var line=document.createElement("div");
 line.className="supply-ai-item";
-line.textContent="🎒 "+thing;
+
+var label=document.createElement("span");
+label.textContent="🎒 "+thing;
+
+var hideButton=document.createElement("button");
+hideButton.className="hide-ai";
+hideButton.textContent="非表示";
+hideButton.onclick=function(){
+if(confirm("「"+thing+"」を非表示にしますか？")){
+hideAISupply(entry.child,entry.date,thing);
+}
+};
+
+line.appendChild(label);
+line.appendChild(hideButton);
 area.appendChild(line);
 });
 });
-}
 
 if(hasAiError){
 var error=document.createElement("div");
@@ -764,6 +886,7 @@ area.appendChild(error);
 hasContent=true;
 }
 
+/* 手動持ち物は日付ごとにまとめる */
 var manualTitle=document.createElement("div");
 manualTitle.className="supply-section-title";
 manualTitle.textContent="✍️ 手動で入力した持ち物";
@@ -771,11 +894,36 @@ area.appendChild(manualTitle);
 
 if(manualSupplies.length===0){
 var empty=document.createElement("div");
-empty.className="supply-note";
+empty.className="supply-empty";
 empty.textContent="手動で追加した持ち物はありません。";
 area.appendChild(empty);
 }else{
+var groups={};
+var dates=[];
+
 manualSupplies.forEach(function(item){
+var date=item.date||"日付未設定";
+
+if(!groups[date]){
+groups[date]=[];
+dates.push(date);
+}
+groups[date].push(item);
+});
+
+dates.sort(function(a,b){
+if(a==="日付未設定")return 1;
+if(b==="日付未設定")return -1;
+return a.localeCompare(b);
+});
+
+dates.forEach(function(date){
+var heading=document.createElement("div");
+heading.className="supply-date";
+heading.textContent=date==="日付未設定"?"日付未設定":"📅 "+date;
+area.appendChild(heading);
+
+groups[date].forEach(function(item){
 var row=document.createElement("div");
 row.className="supply-manual-item";
 
@@ -794,7 +942,9 @@ var del=document.createElement("button");
 del.textContent="削除";
 del.className="delete";
 del.onclick=function(){
+if(confirm("「"+item.text+"」を削除しますか？")){
 db.collection("items").doc(item.id).delete();
+}
 };
 
 row.appendChild(check);
@@ -802,14 +952,16 @@ row.appendChild(label);
 row.appendChild(del);
 area.appendChild(row);
 });
+});
+
 hasContent=true;
 }
 
-if(!hasContent && aiEntries.length===0 && !hasAiError && manualSupplies.length===0){
-area.insertBefore(
-document.createTextNode("まだ持ち物はありません。AI読み取りか手動入力で追加してね。"),
-area.firstChild
-);
+if(!hasContent){
+var emptyAll=document.createElement("div");
+emptyAll.className="supply-empty";
+emptyAll.textContent="表示できる持ち物はありません。AI読み取りか手動入力で追加してね。";
+area.appendChild(emptyAll);
 }
 }
 
