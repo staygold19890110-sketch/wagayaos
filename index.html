@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -27,16 +26,18 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 .day.selected{border-color:#315b85;background:#e8f0f8}
 .day.today .daynum{color:#315b85;font-weight:bold}
 .daynum{font-size:15px}
-.event{font-size:11px;padding:3px;margin-top:3px;border-radius:4px;background:#dce9f7;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.event{font-size:11px;padding:3px;margin-top:3px;border-radius:4px;background:#e7ebef;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .event.父{background:#dce9f7}
 .event.母{background:#f9e1e8}
 .event.子ども{background:#e3f0d9}
+.event.家族{background:#e7ebef}
 #selectedDate{font-weight:bold;margin:12px 0 4px}
 .eventrow,.listrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf0f2}
 .listrow span{flex:1}
 .listrow input[type=checkbox]{width:22px;height:22px;margin:0}
 .done{text-decoration:line-through;color:#999}
 .delete{background:#b65c5c;font-size:12px;padding:7px 9px}
+.edit{background:#557b9e;font-size:12px;padding:7px 9px}
 .addrow{display:flex;gap:5px;margin-top:8px}
 .addrow input{flex:1;min-width:0}
 .hidden{display:none}
@@ -73,46 +74,55 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 .supply-add-row button{flex-shrink:0}
 .supply-empty{font-size:13px;color:#718096;padding:5px 0}
 
+/* 時間割モーダル */
 #timetableModal{
-position:fixed;
-top:0;
-right:0;
-bottom:0;
-left:0;
-background:rgba(15,25,38,.96);
-z-index:9999;
-display:none;
-padding:12px;
-overflow:auto;
+position:fixed;top:0;right:0;bottom:0;left:0;
+background:rgba(15,25,38,.96);z-index:9999;
+display:none;padding:12px;overflow:auto;
 -webkit-overflow-scrolling:touch;
 }
 #timetableModal.open{display:block}
 .modal-header{display:flex;align-items:center;justify-content:space-between;color:white;gap:8px}
 .modal-header h2{margin:0;font-size:20px}
 .modal-header button{background:#536579}
-#timetableImage{
-display:block;
-max-width:100%;
-width:auto;
-height:auto;
-max-height:calc(100vh - 190px);
-object-fit:contain;
-margin:12px auto;
-background:white;
-border-radius:5px;
-}
+#timetableImage{display:block;max-width:100%;width:auto;height:auto;max-height:calc(100vh - 190px);object-fit:contain;margin:12px auto;background:white;border-radius:5px}
 #noTimetable{color:white;text-align:center;margin:50px auto;font-size:18px}
-#uploadButton,#aiReadButton{
-display:block;
-margin:10px auto;
-padding:13px 22px;
-width:100%;
-max-width:360px;
-}
+#uploadButton,#aiReadButton{display:block;margin:10px auto;padding:13px 22px;width:100%;max-width:360px}
 #uploadButton{background:#315b85}
 #aiReadButton{background:#27805c}
 #uploadStatus{color:white;text-align:center;font-size:13px;margin:8px}
 #timetableFile{display:none}
+
+/* 日付をタップしたときの予定画面 */
+#dayModal{
+position:fixed;top:0;right:0;bottom:0;left:0;
+background:rgba(15,25,38,.72);z-index:9998;
+display:none;padding:14px;overflow:auto;
+-webkit-overflow-scrolling:touch;
+}
+#dayModal.open{display:block}
+.day-modal-card{
+background:white;border-radius:16px;padding:17px;
+max-width:600px;width:100%;margin:20px auto;
+box-shadow:0 4px 20px rgba(0,0,0,.2);
+}
+.day-modal-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.day-modal-header h2{margin:0;font-size:20px}
+#closeDayModal{background:#718096}
+.day-modal-sub{font-size:13px;color:#718096;margin:5px 0 12px}
+.day-event-row{display:flex;align-items:center;gap:7px;padding:10px 0;border-bottom:1px solid #edf0f2}
+.day-event-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.day-event-tag{font-size:11px;color:#718096;display:block;margin-top:3px}
+.day-event-actions{display:flex;gap:3px;flex-shrink:0}
+.day-event-actions button{margin:0}
+.recurring-note{font-size:12px;color:#718096;margin:10px 0}
+.day-form{background:#f3f6f9;padding:12px;border-radius:10px;margin-top:15px}
+.day-form h3{font-size:15px;margin:0 0 8px}
+.day-form input,.day-form select{width:100%;margin:4px 0}
+.day-form button{width:100%;margin:6px 0 0;padding:12px}
+#saveEditButton{background:#27805c}
+#cancelEditButton{background:#718096}
+#addDayEventButton{background:#315b85}
 
 @media(max-width:650px){
 .layout{grid-template-columns:1fr}
@@ -120,6 +130,8 @@ max-width:360px;
 .supply-add-row{flex-wrap:wrap}
 .supply-add-date{max-width:none;flex:1 1 100%}
 .supply-add-child{max-width:100%;flex:1 1 100%}
+.day-modal-card{margin:5px auto;padding:14px}
+.day-event-row{align-items:flex-start}
 }
 @media(min-width:1000px){
 body{padding:20px}
@@ -186,20 +198,11 @@ body{padding:20px}
 <div class="card">
 <h2>🎒 学校の持ち物</h2>
 <p class="supply-note">AIが読み取った持ち物と、家族が手動で追加した持ち物をまとめて表示します。</p>
-
 <div class="supply-legend">
-<div class="legend-item">
-<span class="legend-dot legend-ai"></span>
-AI読み取り
+<div class="legend-item"><span class="legend-dot legend-ai"></span>AI読み取り</div>
+<div class="legend-item"><span class="legend-dot legend-manual"></span>手動入力</div>
 </div>
-<div class="legend-item">
-<span class="legend-dot legend-manual"></span>
-手動入力
-</div>
-</div>
-
 <div id="schoolSupplies">読み込み中...</div>
-
 <div class="supply-section-title">✍️ 持ち物を手動で追加</div>
 <div class="addrow supply-add-row">
 <input type="date" id="itemDate" class="supply-add-date">
@@ -222,28 +225,63 @@ AI読み取り
 </div>
 
 <button id="logoutButton">ログアウト</button>
-
 </section>
 </div>
 </div>
 
+<!-- 時間割モーダル -->
 <div id="timetableModal">
 <div class="modal-header">
 <h2 id="modalTitle">兄時間割</h2>
 <button id="closeModal">閉じる ✕</button>
 </div>
-
 <img id="timetableImage" class="hidden" alt="時間割">
-
 <div id="noTimetable">
 <p>まだ時間割が登録されていません。</p>
 <p>下のボタンからスクショを登録してね。</p>
 </div>
-
 <button id="uploadButton">📷 時間割の画像を登録・変更</button>
 <input type="file" id="timetableFile" accept="image/*">
 <button id="aiReadButton">🤖 この時間割から持ち物を読み取る</button>
 <div id="uploadStatus"></div>
+</div>
+
+<!-- 日付をタップしたときの予定モーダル -->
+<div id="dayModal">
+<div class="day-modal-card">
+<div class="day-modal-header">
+<h2 id="dayModalTitle">📅 予定</h2>
+<button id="closeDayModal">閉じる ✕</button>
+</div>
+<p class="day-modal-sub">この日の予定を追加・編集・削除できます。</p>
+<div id="dayModalEvents"></div>
+<p class="recurring-note">🔁 水曜日の体操・金曜日のプールは毎週自動表示されます。削除すると、その日だけ非表示になります。</p>
+
+<div class="day-form" id="addDayForm">
+<h3>➕ この日に予定を追加</h3>
+<input id="dayEventName" placeholder="予定の名前（例：テニス）">
+<select id="dayEventPerson">
+<option>家族</option>
+<option>父</option>
+<option>母</option>
+<option>子ども</option>
+</select>
+<button id="addDayEventButton">この日に追加</button>
+</div>
+
+<div class="day-form hidden" id="editDayForm">
+<h3>✏️ 予定を編集</h3>
+<input id="editDayEventName" placeholder="予定の名前">
+<select id="editDayEventPerson">
+<option>家族</option>
+<option>父</option>
+<option>母</option>
+<option>子ども</option>
+</select>
+<button id="saveEditButton">変更を保存</button>
+<button id="cancelEditButton">キャンセル</button>
+</div>
+</div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -278,6 +316,7 @@ var today=new Date();
 var currentMonth=new Date(today.getFullYear(),today.getMonth(),1);
 var selectedDate=dateString(today);
 var events=[];
+var recurringExceptions={};
 var currentChild="brother";
 var timetableImages={brother:null,sister:null};
 var timetableListener=null;
@@ -287,8 +326,10 @@ var manualSupplies=[];
 var manualListener=null;
 var shoppingListener=null;
 var eventListener=null;
+var recurringListener=null;
 var hiddenListener=null;
 var hiddenAI={};
+var editingEventId=null;
 
 document.getElementById("today").textContent=
 today.toLocaleDateString("ja-JP",{
@@ -314,44 +355,29 @@ if(user){
 listenManualSupplies();
 listenShopping();
 listenEvents();
+listenRecurringExceptions();
 listenTimetables();
 listenAISupplies();
 listenHiddenAISupplies();
 }else{
-if(timetableListener){
-timetableListener();
-timetableListener=null;
-}
-if(manualListener){
-manualListener();
-manualListener=null;
-}
-if(shoppingListener){
-shoppingListener();
-shoppingListener=null;
-}
-if(eventListener){
-eventListener();
-eventListener=null;
-}
-if(hiddenListener){
-hiddenListener();
-hiddenListener=null;
-}
-aiListeners.forEach(function(unsubscribe){
-unsubscribe();
-});
+if(timetableListener){timetableListener();timetableListener=null;}
+if(manualListener){manualListener();manualListener=null;}
+if(shoppingListener){shoppingListener();shoppingListener=null;}
+if(eventListener){eventListener();eventListener=null;}
+if(recurringListener){recurringListener();recurringListener=null;}
+if(hiddenListener){hiddenListener();hiddenListener=null;}
+aiListeners.forEach(function(unsubscribe){unsubscribe();});
 aiListeners=[];
 aiData={brother:null,sister:null};
 manualSupplies=[];
 hiddenAI={};
+recurringExceptions={};
 }
 });
 
 /* 手動持ち物の読み込み */
 function listenManualSupplies(){
 if(manualListener)manualListener();
-
 manualListener=db.collection("items").onSnapshot(function(snapshot){
 manualSupplies=[];
 snapshot.forEach(function(record){
@@ -366,43 +392,35 @@ child:data.child||"common"
 });
 renderSchoolSupplies();
 },function(){
-document.getElementById("schoolSupplies").textContent=
-"手動入力の持ち物を読み込めませんでした。";
+document.getElementById("schoolSupplies").textContent="手動入力の持ち物を読み込めませんでした。";
 });
 }
 
 /* 買い物リスト */
 function listenShopping(){
 if(shoppingListener)shoppingListener();
-
 shoppingListener=db.collection("shopping").onSnapshot(function(snapshot){
 var list=document.getElementById("shopping");
 list.innerHTML="";
-
 snapshot.forEach(function(record){
 var data=record.data();
 var row=document.createElement("div");
 row.className="listrow";
-
 var check=document.createElement("input");
 check.type="checkbox";
 check.checked=!!data.done;
-
 var span=document.createElement("span");
 span.textContent=data.text||"";
 if(data.done)span.className="done";
-
 check.onchange=function(){
 db.collection("shopping").doc(record.id).update({done:check.checked});
 };
-
 var del=document.createElement("button");
 del.textContent="削除";
 del.className="delete";
 del.onclick=function(){
 db.collection("shopping").doc(record.id).delete();
 };
-
 row.appendChild(check);
 row.appendChild(span);
 row.appendChild(del);
@@ -413,12 +431,10 @@ document.getElementById("message").textContent="買い物リストを読み込�
 });
 }
 
-/* 買い物リストの追加 */
 function addItem(name,inputId){
 var input=document.getElementById(inputId);
 var value=input.value.trim();
 if(!value)return;
-
 db.collection(name).add({
 text:value,
 done:false,
@@ -438,21 +454,10 @@ var childInput=document.getElementById("itemChild");
 var value=input.value.trim();
 var date=dateInput.value;
 var child=childInput.value;
-
-if(!value){
-alert("持ち物を入力してください。");
-return;
-}
-if(!date){
-alert("日付を選択してください。");
-return;
-}
-
+if(!value){alert("持ち物を入力してください。");return;}
+if(!date){alert("日付を選択してください。");return;}
 db.collection("items").add({
-text:value,
-date:date,
-child:child,
-done:false,
+text:value,date:date,child:child,done:false,
 createdAt:firebase.firestore.FieldValue.serverTimestamp()
 }).then(function(){
 input.value="";
@@ -462,19 +467,16 @@ document.getElementById("message").textContent="持ち物を追加できませ�
 }
 
 document.getElementById("addItem").onclick=addManualSupply;
-
 document.getElementById("itemInput").onkeydown=function(event){
 if(event.key==="Enter")addManualSupply();
 };
-
 document.getElementById("addShop").onclick=function(){
 addItem("shopping","shopInput");
 };
 
-/* カレンダー */
+/* カレンダーの予定 */
 function listenEvents(){
 if(eventListener)eventListener();
-
 eventListener=db.collection("familyEvents").onSnapshot(function(snapshot){
 events=[];
 snapshot.forEach(function(record){
@@ -490,6 +492,72 @@ renderCalendar();
 },function(){
 document.getElementById("message").textContent="予定を読み込めませんでした。";
 });
+}
+
+/* 毎週予定の例外（その日だけ削除・変更） */
+function listenRecurringExceptions(){
+if(recurringListener)recurringListener();
+recurringListener=db.collection("recurringEventExceptions").onSnapshot(function(snapshot){
+recurringExceptions={};
+snapshot.forEach(function(record){
+recurringExceptions[record.id]=record.data();
+});
+renderCalendar();
+},function(){
+document.getElementById("message").textContent="毎週予定の設定を読み込めませんでした。";
+});
+}
+
+/* 毎週予定の識別ID */
+function recurringKey(type,date){
+return type+"_"+date;
+}
+
+/* 指定日の予定を取得。水曜は体操、金曜はプール */
+function getEventsForDate(date){
+var result=events.filter(function(event){
+return event.date===date;
+});
+
+var parts=date.split("-");
+var day=new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2])).getDay();
+
+var weekly=[];
+if(day===3){
+weekly.push({type:"gym",name:"体操",person:"子ども"});
+}
+if(day===5){
+weekly.push({type:"pool",name:"プール",person:"子ども"});
+}
+
+weekly.forEach(function(item){
+var key=recurringKey(item.type,date);
+var exception=recurringExceptions[key];
+
+if(exception&&exception.hidden)return;
+
+if(exception){
+result.push({
+id:"recurring_"+key,
+date:date,
+name:exception.name||item.name,
+person:exception.person||item.person,
+recurring:true,
+recurringKey:key
+});
+}else{
+result.push({
+id:"recurring_"+key,
+date:date,
+name:item.name,
+person:item.person,
+recurring:true,
+recurringKey:key
+});
+}
+});
+
+return result;
 }
 
 function renderCalendar(){
@@ -518,7 +586,6 @@ for(var d=1;d<=days;d++){
 var key=dateString(new Date(year,month,d));
 var cell=document.createElement("div");
 cell.className="day";
-
 if(key===selectedDate)cell.classList.add("selected");
 if(key===dateString(new Date()))cell.classList.add("today");
 
@@ -527,9 +594,7 @@ number.className="daynum";
 number.textContent=d;
 cell.appendChild(number);
 
-events.filter(function(event){
-return event.date===key;
-}).forEach(function(event){
+getEventsForDate(key).forEach(function(event){
 var label=document.createElement("div");
 label.className="event "+event.person;
 label.textContent=event.name;
@@ -540,6 +605,7 @@ cell.onclick=function(dateKey){
 return function(){
 selectedDate=dateKey;
 renderCalendar();
+openDayModal();
 };
 }(key);
 
@@ -548,36 +614,200 @@ calendar.appendChild(cell);
 renderEventList();
 }
 
+/* カレンダー下の予定一覧 */
 function renderEventList(){
 document.getElementById("selectedDate").textContent="📌 "+selectedDate+" の予定";
 var list=document.getElementById("eventList");
 list.innerHTML="";
+var dayEvents=getEventsForDate(selectedDate);
 
-var dayEvents=events.filter(function(event){
-return event.date===selectedDate;
-});
-
-if(dayEvents.length===0)list.textContent="予定はまだありません";
+if(dayEvents.length===0){
+list.textContent="予定はまだありません";
+return;
+}
 
 dayEvents.forEach(function(event){
 var row=document.createElement("div");
 row.className="eventrow";
-
 var label=document.createElement("span");
 label.textContent=event.person+"："+event.name;
-
+var edit=document.createElement("button");
+edit.textContent="編集";
+edit.className="edit";
+edit.onclick=function(){openDayModal();startEditEvent(event);};
 var del=document.createElement("button");
 del.textContent="削除";
 del.className="delete";
-del.onclick=function(){
-db.collection("familyEvents").doc(event.id).delete();
-};
-
+del.onclick=function(){deleteEvent(event);};
 row.appendChild(label);
+row.appendChild(edit);
 row.appendChild(del);
 list.appendChild(row);
 });
 }
+
+/* 日付モーダルを開く */
+function openDayModal(){
+document.getElementById("dayModalTitle").textContent="📅 "+selectedDate;
+document.getElementById("dayModal").className="open";
+cancelEditEvent();
+renderDayModal();
+}
+
+/* モーダル内の予定一覧 */
+function renderDayModal(){
+var area=document.getElementById("dayModalEvents");
+area.innerHTML="";
+var dayEvents=getEventsForDate(selectedDate);
+
+if(dayEvents.length===0){
+var empty=document.createElement("p");
+empty.textContent="この日の予定はまだありません。";
+empty.style.color="#718096";
+area.appendChild(empty);
+return;
+}
+
+dayEvents.forEach(function(event){
+var row=document.createElement("div");
+row.className="day-event-row";
+
+var name=document.createElement("div");
+name.className="day-event-name";
+name.textContent=event.name;
+
+var tag=document.createElement("span");
+tag.className="day-event-tag";
+tag.textContent=event.person+(event.recurring?"・毎週の予定":"");
+name.appendChild(tag);
+
+var actions=document.createElement("div");
+actions.className="day-event-actions";
+
+var edit=document.createElement("button");
+edit.textContent="編集";
+edit.className="edit";
+edit.onclick=function(){startEditEvent(event);};
+
+var del=document.createElement("button");
+del.textContent="削除";
+del.className="delete";
+del.onclick=function(){deleteEvent(event);};
+
+actions.appendChild(edit);
+actions.appendChild(del);
+row.appendChild(name);
+row.appendChild(actions);
+area.appendChild(row);
+});
+}
+
+/* 予定を編集する */
+function startEditEvent(event){
+editingEventId=event.id;
+document.getElementById("editDayEventName").value=event.name;
+document.getElementById("editDayEventPerson").value=event.person;
+document.getElementById("editDayForm").className="day-form";
+document.getElementById("addDayForm").className="hidden";
+}
+
+/* 編集をキャンセル */
+function cancelEditEvent(){
+editingEventId=null;
+document.getElementById("editDayForm").className="day-form hidden";
+document.getElementById("addDayForm").className="day-form";
+}
+
+/* 予定を削除する */
+function deleteEvent(event){
+if(!confirm("「"+event.name+"」を削除しますか？"))return;
+
+if(event.recurring){
+db.collection("recurringEventExceptions").doc(event.recurringKey).set({
+hidden:true,
+updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+}).then(function(){
+renderDayModal();
+}).catch(function(){
+alert("削除できませんでした。");
+});
+}else{
+db.collection("familyEvents").doc(event.id).delete().then(function(){
+renderDayModal();
+}).catch(function(){
+alert("削除できませんでした。");
+});
+}
+}
+
+/* 予定の編集を保存 */
+document.getElementById("saveEditButton").onclick=function(){
+if(!editingEventId)return;
+
+var name=document.getElementById("editDayEventName").value.trim();
+var person=document.getElementById("editDayEventPerson").value;
+if(!name){alert("予定の名前を入力してください。");return;}
+
+if(editingEventId.indexOf("recurring_")===0){
+var key=editingEventId.substring("recurring_".length);
+db.collection("recurringEventExceptions").doc(key).set({
+hidden:false,
+name:name,
+person:person,
+updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+}).then(function(){
+cancelEditEvent();
+renderDayModal();
+}).catch(function(){
+alert("変更を保存できませんでした。");
+});
+}else{
+db.collection("familyEvents").doc(editingEventId).update({
+name:name,
+person:person
+}).then(function(){
+cancelEditEvent();
+renderDayModal();
+}).catch(function(){
+alert("変更を保存できませんでした。");
+});
+}
+};
+
+/* モーダルから予定を追加 */
+document.getElementById("addDayEventButton").onclick=function(){
+var name=document.getElementById("dayEventName").value.trim();
+var person=document.getElementById("dayEventPerson").value;
+if(!name){alert("予定の名前を入力してください。");return;}
+
+db.collection("familyEvents").add({
+date:selectedDate,
+name:name,
+person:person,
+createdAt:firebase.firestore.FieldValue.serverTimestamp()
+}).then(function(){
+document.getElementById("dayEventName").value="";
+renderDayModal();
+}).catch(function(){
+alert("予定を追加できませんでした。");
+});
+};
+
+document.getElementById("dayEventName").onkeydown=function(event){
+if(event.key==="Enter")document.getElementById("addDayEventButton").click();
+};
+
+document.getElementById("closeDayModal").onclick=function(){
+document.getElementById("dayModal").className="";
+cancelEditEvent();
+};
+
+document.getElementById("dayModal").onclick=function(event){
+if(event.target===document.getElementById("dayModal")){
+document.getElementById("dayModal").className="";
+cancelEditEvent();
+}
+};
 
 document.getElementById("prevMonth").onclick=function(){
 currentMonth.setMonth(currentMonth.getMonth()-1);
@@ -588,11 +818,11 @@ currentMonth.setMonth(currentMonth.getMonth()+1);
 renderCalendar();
 };
 
+/* カレンダー下の追加欄もそのまま使える */
 document.getElementById("addEvent").onclick=function(){
 var name=document.getElementById("eventName").value.trim();
 var person=document.getElementById("eventPerson").value;
 if(!name)return;
-
 db.collection("familyEvents").add({
 date:selectedDate,
 name:name,
@@ -611,19 +841,14 @@ auth.signOut();
 
 /* 時間割の共有・表示 */
 function listenTimetables(){
-if(timetableListener){
-timetableListener();
-}
-
+if(timetableListener)timetableListener();
 timetableListener=db.collection("timetables").onSnapshot(function(snapshot){
 timetableImages={brother:null,sister:null};
-
 snapshot.forEach(function(record){
 var data=record.data();
 if(record.id==="brother")timetableImages.brother=data.image||null;
 if(record.id==="sister")timetableImages.sister=data.image||null;
 });
-
 showTimetable();
 },function(){
 document.getElementById("uploadStatus").textContent="時間割を読み込めませんでした。";
@@ -632,8 +857,7 @@ document.getElementById("uploadStatus").textContent="時間割を読み込めま
 
 function openTimetable(child){
 currentChild=child;
-document.getElementById("modalTitle").textContent=
-child==="brother"?"兄時間割":"妹時間割";
+document.getElementById("modalTitle").textContent=child==="brother"?"兄時間割":"妹時間割";
 document.getElementById("uploadStatus").textContent="";
 document.getElementById("timetableModal").className="open";
 showTimetable();
@@ -643,7 +867,6 @@ function showTimetable(){
 var image=document.getElementById("timetableImage");
 var empty=document.getElementById("noTimetable");
 var data=timetableImages[currentChild];
-
 if(data){
 image.src=data;
 image.className="";
@@ -655,12 +878,8 @@ empty.className="";
 }
 }
 
-document.getElementById("brotherButton").onclick=function(){
-openTimetable("brother");
-};
-document.getElementById("sisterButton").onclick=function(){
-openTimetable("sister");
-};
+document.getElementById("brotherButton").onclick=function(){openTimetable("brother");};
+document.getElementById("sisterButton").onclick=function(){openTimetable("sister");};
 
 document.getElementById("closeModal").onclick=function(){
 document.getElementById("timetableModal").className="";
@@ -675,42 +894,30 @@ document.getElementById("timetableFile").click();
 document.getElementById("timetableFile").onchange=function(){
 var file=this.files[0];
 if(!file)return;
-
 var status=document.getElementById("uploadStatus");
 status.textContent="画像を準備しています...";
-
 var reader=new FileReader();
 
 reader.onload=function(e){
 var img=new Image();
-
 img.onload=function(){
 var maxWidth=1100;
 var maxHeight=1500;
 var scale=Math.min(1,maxWidth/img.width,maxHeight/img.height);
-
 var canvas=document.createElement("canvas");
 canvas.width=Math.round(img.width*scale);
 canvas.height=Math.round(img.height*scale);
-
 var ctx=canvas.getContext("2d");
 ctx.fillStyle="#ffffff";
 ctx.fillRect(0,0,canvas.width,canvas.height);
 ctx.drawImage(img,0,0,canvas.width,canvas.height);
-
 var compressed=canvas.toDataURL("image/jpeg",0.65);
-
-if(compressed.length>900000){
-compressed=canvas.toDataURL("image/jpeg",0.45);
-}
-
+if(compressed.length>900000)compressed=canvas.toDataURL("image/jpeg",0.45);
 if(compressed.length>900000){
 status.textContent="画像が大きすぎます。小さくして再度試してください。";
 return;
 }
-
 status.textContent="保存しています...";
-
 db.collection("timetables").doc(currentChild).set({
 image:compressed,
 updatedAt:firebase.firestore.FieldValue.serverTimestamp()
@@ -720,42 +927,25 @@ status.textContent="保存できました！";
 status.textContent="保存できませんでした。通信や設定を確認してください。";
 });
 };
-
-img.onerror=function(){
-status.textContent="画像を読み込めませんでした。";
-};
-
+img.onerror=function(){status.textContent="画像を読み込めませんでした。";};
 img.src=e.target.result;
 };
-
-reader.onerror=function(){
-status.textContent="画像を読み込めませんでした。";
-};
-
+reader.onerror=function(){status.textContent="画像を読み込めませんでした。";};
 reader.readAsDataURL(file);
 };
 
 /* AI読み取り結果をFirebaseから受け取る */
 function listenAISupplies(){
-aiListeners.forEach(function(unsubscribe){
-unsubscribe();
-});
+aiListeners.forEach(function(unsubscribe){unsubscribe();});
 aiListeners=[];
-
 ["brother","sister"].forEach(function(child){
-var unsubscribe=db.collection("timetableSupplies").doc(child)
-.onSnapshot(function(doc){
-if(doc.exists){
-aiData[child]=doc.data();
-}else{
-aiData[child]=null;
-}
+var unsubscribe=db.collection("timetableSupplies").doc(child).onSnapshot(function(doc){
+if(doc.exists)aiData[child]=doc.data();
+else aiData[child]=null;
 renderSchoolSupplies();
 },function(){
-document.getElementById("schoolSupplies").textContent=
-"AIの持ち物を読み込めませんでした。";
+document.getElementById("schoolSupplies").textContent="AIの持ち物を読み込めませんでした。";
 });
-
 aiListeners.push(unsubscribe);
 });
 }
@@ -763,39 +953,25 @@ aiListeners.push(unsubscribe);
 /* 非表示にしたAI持ち物をFirebaseから読み込む */
 function listenHiddenAISupplies(){
 if(hiddenListener)hiddenListener();
-
 hiddenListener=db.collection("hiddenAISupplies").onSnapshot(function(snapshot){
 hiddenAI={};
-
-snapshot.forEach(function(record){
-hiddenAI[record.id]=true;
-});
-
+snapshot.forEach(function(record){hiddenAI[record.id]=true;});
 renderSchoolSupplies();
 },function(){
-document.getElementById("schoolSupplies").textContent=
-"非表示設定を読み込めませんでした。";
+document.getElementById("schoolSupplies").textContent="非表示設定を読み込めませんでした。";
 });
 }
 
-/* 同じ子ども・日付・持ち物なら同じIDにする */
 function getAIHideId(child,date,thing){
 return child+"_"+date+"_"+encodeURIComponent(String(thing));
 }
-
 function isAIHidden(child,date,thing){
 return !!hiddenAI[getAIHideId(child,date,thing)];
 }
-
-/* AI持ち物を非表示にする */
 function hideAISupply(child,date,thing){
 var id=getAIHideId(child,date,thing);
-
 db.collection("hiddenAISupplies").doc(id).set({
-child:child,
-date:date,
-text:String(thing),
-hidden:true,
+child:child,date:date,text:String(thing),hidden:true,
 createdAt:firebase.firestore.FieldValue.serverTimestamp()
 }).catch(function(){
 alert("非表示にできませんでした。通信を確認してください。");
@@ -806,7 +982,6 @@ alert("非表示にできませんでした。通信を確認してください�
 function renderSchoolSupplies(){
 var area=document.getElementById("schoolSupplies");
 area.innerHTML="";
-
 var todayKey=dateString(new Date());
 var groups={};
 var hasAiError=false;
@@ -814,77 +989,44 @@ var hasContent=false;
 
 function addGroup(date,child){
 var key=date+"_"+child;
-
-if(!groups[key]){
-groups[key]={
-date:date,
-child:child,
-items:[]
-};
-}
+if(!groups[key])groups[key]={date:date,child:child,items:[]};
 return groups[key];
 }
 
-/* AIの持ち物をグループに追加 */
 ["brother","sister"].forEach(function(child){
 var data=aiData[child];
 if(!data)return;
-
-if(data.status==="error"){
-hasAiError=true;
-return;
-}
-
+if(data.status==="error"){hasAiError=true;return;}
 if(data.status!=="done"||!data.itemsJson)return;
-
 try{
 var items=JSON.parse(data.itemsJson);
-
 items.forEach(function(item){
 if(!item.date||!item.things||!item.things.length)return;
 if(item.date<todayKey)return;
-
 item.things.forEach(function(thing){
 if(isAIHidden(child,item.date,thing))return;
-
 addGroup(item.date,child).items.push({
-type:"ai",
-text:String(thing),
-child:child,
-date:item.date
+type:"ai",text:String(thing),child:child,date:item.date
 });
 });
 });
 }catch(error){}
 });
 
-/* 手動の持ち物を同じグループに追加 */
 manualSupplies.forEach(function(item){
 var date=item.date||"日付未設定";
 var child=item.child||"common";
-
 addGroup(date,child).items.push({
-type:"manual",
-id:item.id,
-text:item.text,
-done:item.done,
-child:child,
-date:date
+type:"manual",id:item.id,text:item.text,done:item.done,child:child,date:date
 });
 });
 
-/* 日付、兄・妹・共通の順に並べる */
 var keys=Object.keys(groups);
-
 keys.sort(function(a,b){
-var ga=groups[a];
-var gb=groups[b];
-
+var ga=groups[a],gb=groups[b];
 if(ga.date==="日付未設定"&&gb.date!=="日付未設定")return 1;
 if(gb.date==="日付未設定"&&ga.date!=="日付未設定")return -1;
-
 if(ga.date!==gb.date)return ga.date.localeCompare(gb.date);
-
 var order={brother:1,sister:2,common:3};
 return (order[ga.child]||4)-(order[gb.child]||4);
 });
@@ -899,18 +1041,11 @@ area.appendChild(error);
 keys.forEach(function(key){
 var group=groups[key];
 if(group.items.length===0)return;
-
 hasContent=true;
-
 var heading=document.createElement("div");
 heading.className="supply-date";
-
-var dateLabel=group.date==="日付未設定"?
-"日付未設定":"📅 "+group.date;
-
-var childLabel=group.child==="brother"?"兄":
-group.child==="sister"?"妹":"共通";
-
+var dateLabel=group.date==="日付未設定"?"日付未設定":"📅 "+group.date;
+var childLabel=group.child==="brother"?"兄":group.child==="sister"?"妹":"共通";
 heading.textContent=dateLabel+"　"+childLabel;
 area.appendChild(heading);
 
@@ -918,10 +1053,8 @@ group.items.forEach(function(item){
 if(item.type==="ai"){
 var line=document.createElement("div");
 line.className="supply-ai-item";
-
 var label=document.createElement("span");
 label.textContent="🎒 "+item.text;
-
 var hideButton=document.createElement("button");
 hideButton.className="hide-ai";
 hideButton.textContent="非表示";
@@ -930,28 +1063,21 @@ if(confirm("「"+item.text+"」を非表示にしますか？")){
 hideAISupply(item.child,item.date,item.text);
 }
 };
-
 line.appendChild(label);
 line.appendChild(hideButton);
 area.appendChild(line);
-
 }else{
 var row=document.createElement("div");
 row.className="supply-manual-item";
-
 var check=document.createElement("input");
 check.type="checkbox";
 check.checked=!!item.done;
 check.onchange=function(){
-db.collection("items").doc(item.id).update({
-done:check.checked
-});
+db.collection("items").doc(item.id).update({done:check.checked});
 };
-
 var label=document.createElement("span");
 label.textContent=item.text;
 if(item.done)label.className="done";
-
 var del=document.createElement("button");
 del.textContent="削除";
 del.className="delete";
@@ -960,7 +1086,6 @@ if(confirm("「"+item.text+"」を削除しますか？")){
 db.collection("items").doc(item.id).delete();
 }
 };
-
 row.appendChild(check);
 row.appendChild(label);
 row.appendChild(del);
@@ -981,40 +1106,22 @@ area.appendChild(empty);
 document.getElementById("aiReadButton").onclick=function(){
 var status=document.getElementById("uploadStatus");
 var imageData=timetableImages[currentChild];
-
-if(!imageData){
-status.textContent="先に時間割の画像を登録してください。";
-return;
-}
-
-if(!auth.currentUser){
-status.textContent="ログインし直してください。";
-return;
-}
-
+if(!imageData){status.textContent="先に時間割の画像を登録してください。";return;}
+if(!auth.currentUser){status.textContent="ログインし直してください。";return;}
 status.textContent="AIに送信する準備をしています...";
-
 var comma=imageData.indexOf(",");
-if(comma<0){
-status.textContent="画像データを確認できません。";
-return;
-}
-
+if(comma<0){status.textContent="画像データを確認できません。";return;}
 var mimeMatch=imageData.match(/^data:([^;]+);base64,/);
 var mimeType=mimeMatch?mimeMatch[1]:"image/jpeg";
 var imageBase64=imageData.substring(comma+1);
-
 var selectedChild=currentChild;
 
 auth.currentUser.getIdToken(true).then(function(idToken){
 status.textContent="Geminiが時間割を読み取っています...";
-
 return fetch(AI_URL,{
 method:"POST",
 mode:"no-cors",
-headers:{
-"Content-Type":"text/plain;charset=utf-8"
-},
+headers:{"Content-Type":"text/plain;charset=utf-8"},
 body:JSON.stringify({
 imageBase64:imageBase64,
 mimeType:mimeType,
@@ -1024,7 +1131,7 @@ idToken:idToken
 });
 }).then(function(){
 status.textContent="AIに送信しました。読み取り結果が届くまで少し待ってね。";
-}).catch(function(error){
+}).catch(function(){
 status.textContent="送信できませんでした。通信を確認してください。";
 });
 };
