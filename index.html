@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -31,10 +32,7 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 .event.母{background:#f9e1e8}
 .event.子ども{background:#e3f0d9}
 .event.家族{background:#e7ebef}
-#selectedDate{font-weight:bold;margin:12px 0 4px}
-.eventrow,.listrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf0f2}
-.listrow span{flex:1}
-.listrow input[type=checkbox]{width:22px;height:22px;margin:0}
+.eventrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #edf0f2}
 .done{text-decoration:line-through;color:#999}
 .delete{background:#b65c5c;font-size:12px;padding:7px 9px}
 .edit{background:#557b9e;font-size:12px;padding:7px 9px}
@@ -44,14 +42,21 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 #message{color:#b65c5c;font-size:14px}
 
 /* 時間割ボタン */
-.timetable-buttons{display:flex;gap:8px}
-.timetable-buttons button{flex:1;padding:15px 5px;font-weight:bold;font-size:17px}
+.timetable-buttons{
+display:flex;
+gap:8px;
+}
+.timetable-buttons button{
+flex:1;
+padding:9px 5px;
+font-weight:bold;
+font-size:14px;
+margin:0;
+}
 #brotherButton{background:#315b85}
 #sisterButton{background:#a65379}
-.timetable-note{font-size:13px;color:#718096;margin:8px 0 0}
 
 /* 学校の持ち物 */
-.supply-note{font-size:13px;color:#718096;margin:0 0 12px}
 .supply-legend{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:#536579}
 .legend-item{display:flex;align-items:center;gap:5px}
 .legend-dot{width:11px;height:11px;border-radius:3px;display:inline-block}
@@ -192,12 +197,10 @@ body{padding:20px}
 <button id="brotherButton">兄時間割</button>
 <button id="sisterButton">妹時間割</button>
 </div>
-<p class="timetable-note">タップすると大きく表示。画像の登録・変更もここからできます。</p>
 </div>
 
 <div class="card">
 <h2>🎒 学校の持ち物</h2>
-<p class="supply-note">AIが読み取った持ち物と、家族が手動で追加した持ち物をまとめて表示します。</p>
 <div class="supply-legend">
 <div class="legend-item"><span class="legend-dot legend-ai"></span>AI読み取り</div>
 <div class="legend-item"><span class="legend-dot legend-manual"></span>手動入力</div>
@@ -212,15 +215,6 @@ body{padding:20px}
 </select>
 <input id="itemInput" placeholder="例：絵の具セット">
 <button id="addItem">追加</button>
-</div>
-</div>
-
-<div class="card">
-<h2>🛒 買い物リスト</h2>
-<div id="shopping"></div>
-<div class="addrow">
-<input id="shopInput" placeholder="買うものを入力">
-<button id="addShop">追加</button>
 </div>
 </div>
 
@@ -324,7 +318,6 @@ var aiListeners=[];
 var aiData={brother:null,sister:null};
 var manualSupplies=[];
 var manualListener=null;
-var shoppingListener=null;
 var eventListener=null;
 var recurringListener=null;
 var hiddenListener=null;
@@ -353,7 +346,6 @@ document.getElementById("app").classList.toggle("hidden",!user);
 
 if(user){
 listenManualSupplies();
-listenShopping();
 listenEvents();
 listenRecurringExceptions();
 listenTimetables();
@@ -362,7 +354,6 @@ listenHiddenAISupplies();
 }else{
 if(timetableListener){timetableListener();timetableListener=null;}
 if(manualListener){manualListener();manualListener=null;}
-if(shoppingListener){shoppingListener();shoppingListener=null;}
 if(eventListener){eventListener();eventListener=null;}
 if(recurringListener){recurringListener();recurringListener=null;}
 if(hiddenListener){hiddenListener();hiddenListener=null;}
@@ -396,56 +387,6 @@ document.getElementById("schoolSupplies").textContent="手動入力の持ち物�
 });
 }
 
-/* 買い物リスト */
-function listenShopping(){
-if(shoppingListener)shoppingListener();
-shoppingListener=db.collection("shopping").onSnapshot(function(snapshot){
-var list=document.getElementById("shopping");
-list.innerHTML="";
-snapshot.forEach(function(record){
-var data=record.data();
-var row=document.createElement("div");
-row.className="listrow";
-var check=document.createElement("input");
-check.type="checkbox";
-check.checked=!!data.done;
-var span=document.createElement("span");
-span.textContent=data.text||"";
-if(data.done)span.className="done";
-check.onchange=function(){
-db.collection("shopping").doc(record.id).update({done:check.checked});
-};
-var del=document.createElement("button");
-del.textContent="削除";
-del.className="delete";
-del.onclick=function(){
-db.collection("shopping").doc(record.id).delete();
-};
-row.appendChild(check);
-row.appendChild(span);
-row.appendChild(del);
-list.appendChild(row);
-});
-},function(){
-document.getElementById("message").textContent="買い物リストを読み込めませんでした。";
-});
-}
-
-function addItem(name,inputId){
-var input=document.getElementById(inputId);
-var value=input.value.trim();
-if(!value)return;
-db.collection(name).add({
-text:value,
-done:false,
-createdAt:firebase.firestore.FieldValue.serverTimestamp()
-}).then(function(){
-input.value="";
-}).catch(function(){
-document.getElementById("message").textContent="追加できませんでした。";
-});
-}
-
 /* 手動持ち物の追加 */
 function addManualSupply(){
 var input=document.getElementById("itemInput");
@@ -469,9 +410,6 @@ document.getElementById("message").textContent="持ち物を追加できませ�
 document.getElementById("addItem").onclick=addManualSupply;
 document.getElementById("itemInput").onkeydown=function(event){
 if(event.key==="Enter")addManualSupply();
-};
-document.getElementById("addShop").onclick=function(){
-addItem("shopping","shopInput");
 };
 
 /* カレンダーの予定 */
@@ -818,7 +756,7 @@ currentMonth.setMonth(currentMonth.getMonth()+1);
 renderCalendar();
 };
 
-/* カレンダー下の追加欄もそのまま使える */
+/* カレンダー下の追加欄 */
 document.getElementById("addEvent").onclick=function(){
 var name=document.getElementById("eventName").value.trim();
 var person=document.getElementById("eventPerson").value;
