@@ -42,30 +42,68 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 .hidden{display:none}
 #message{color:#b65c5c;font-size:14px}
 
-/* 時間割 */
+/* 時間割ボタン */
 .timetable-buttons{display:flex;gap:8px}
 .timetable-buttons button{flex:1;padding:15px 5px;font-weight:bold;font-size:17px}
 #brotherButton{background:#315b85}
 #sisterButton{background:#a65379}
 .timetable-note{font-size:13px;color:#718096;margin:8px 0 0}
 
-/* 時間割拡大画面 */
+/* 時間割表示画面：古いSafari対応 */
 #timetableModal{
-position:fixed;inset:0;background:rgba(15,25,38,.94);
-z-index:1000;display:none;flex-direction:column;
-padding:12px;overflow:auto
+position:fixed;
+top:0;
+right:0;
+bottom:0;
+left:0;
+background:rgba(15,25,38,.96);
+z-index:9999;
+display:none;
+padding:12px;
+overflow:auto;
+-webkit-overflow-scrolling:touch;
 }
-#timetableModal.open{display:flex}
-.modal-header{display:flex;align-items:center;justify-content:space-between;color:white;gap:8px}
+#timetableModal.open{
+display:block;
+}
+.modal-header{
+display:flex;
+align-items:center;
+justify-content:space-between;
+color:white;
+gap:8px;
+}
 .modal-header h2{margin:0;font-size:20px}
 .modal-header button{background:#536579}
 #timetableImage{
-display:block;max-width:100%;max-height:calc(100vh - 150px);
-object-fit:contain;margin:12px auto;background:white;border-radius:5px
+display:block;
+max-width:100%;
+width:auto;
+height:auto;
+max-height:calc(100vh - 150px);
+object-fit:contain;
+margin:12px auto;
+background:white;
+border-radius:5px;
 }
-#noTimetable{color:white;text-align:center;margin:auto;font-size:18px}
-#uploadButton{display:block;margin:10px auto;background:#315b85;padding:13px 22px}
-#uploadStatus{color:white;text-align:center;font-size:13px;margin:5px}
+#noTimetable{
+color:white;
+text-align:center;
+margin:50px auto;
+font-size:18px;
+}
+#uploadButton{
+display:block;
+margin:10px auto;
+background:#315b85;
+padding:13px 22px;
+}
+#uploadStatus{
+color:white;
+text-align:center;
+font-size:13px;
+margin:5px;
+}
 #timetableFile{display:none}
 
 @media(max-width:650px){
@@ -120,7 +158,6 @@ object-fit:contain;margin:12px auto;background:white;border-radius:5px
 
 <section>
 
-<!-- 時間割 -->
 <div class="card">
 <h2>📚 子どもの時間割</h2>
 <div class="timetable-buttons">
@@ -153,7 +190,6 @@ object-fit:contain;margin:12px auto;background:white;border-radius:5px
 </div>
 </div>
 
-<!-- 時間割の拡大表示 -->
 <div id="timetableModal">
 <div class="modal-header">
 <h2 id="modalTitle">兄時間割</h2>
@@ -439,7 +475,7 @@ currentChild=child;
 document.getElementById("modalTitle").textContent=
 child==="brother"?"兄時間割":"妹時間割";
 document.getElementById("uploadStatus").textContent="";
-document.getElementById("timetableModal").classList.add("open");
+document.getElementById("timetableModal").className="open";
 showTimetable();
 }
 
@@ -449,12 +485,12 @@ var empty=document.getElementById("noTimetable");
 var data=timetableImages[currentChild];
 if(data){
 image.src=data;
-image.classList.remove("hidden");
-empty.classList.add("hidden");
+image.className="";
+empty.className="hidden";
 }else{
 image.removeAttribute("src");
-image.classList.add("hidden");
-empty.classList.remove("hidden");
+image.className="hidden";
+empty.className="";
 }
 }
 
@@ -466,7 +502,7 @@ openTimetable("sister");
 };
 
 document.getElementById("closeModal").onclick=function(){
-document.getElementById("timetableModal").classList.remove("open");
+document.getElementById("timetableModal").className="";
 document.getElementById("timetableFile").value="";
 };
 
@@ -474,7 +510,7 @@ document.getElementById("uploadButton").onclick=function(){
 document.getElementById("timetableFile").click();
 };
 
-/* 画像を小さく圧縮してFirestoreに保存 */
+/* 画像を圧縮してFirestoreに保存 */
 document.getElementById("timetableFile").onchange=function(){
 var file=this.files[0];
 if(!file)return;
@@ -506,7 +542,7 @@ compressed=canvas.toDataURL("image/jpeg",0.45);
 }
 
 if(compressed.length>900000){
-status.textContent="画像が大きすぎます。スクショを小さくして再度試してください。";
+status.textContent="画像が大きすぎます。小さくして再度試してください。";
 return;
 }
 
@@ -517,7 +553,7 @@ image:compressed,
 updatedAt:firebase.firestore.FieldValue.serverTimestamp()
 }).then(function(){
 status.textContent="保存できました！";
-}).catch(function(error){
+}).catch(function(){
 status.textContent="保存できませんでした。通信や設定を確認してください。";
 });
 };
