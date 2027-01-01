@@ -56,6 +56,41 @@ margin:0;
 #brotherButton{background:#315b85}
 #sisterButton{background:#a65379}
 
+/* 今日のミッション */
+.mission-table{
+width:100%;
+border-collapse:collapse;
+table-layout:fixed;
+font-size:14px;
+}
+.mission-table th,.mission-table td{
+border:1px solid #dce2e8;
+padding:8px 5px;
+text-align:center;
+}
+.mission-table th{
+background:#f3f6f9;
+font-weight:bold;
+}
+.mission-table td:first-child{
+text-align:left;
+font-weight:bold;
+width:42%;
+}
+.mission-table input[type=checkbox]{
+width:23px;
+height:23px;
+margin:0;
+vertical-align:middle;
+}
+#missionMessage{
+font-size:12px;
+text-align:center;
+color:#27805c;
+font-weight:bold;
+margin:8px 0 0;
+}
+
 /* 学校の持ち物 */
 .supply-legend{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:#536579}
 .legend-item{display:flex;align-items:center;gap:5px}
@@ -191,6 +226,33 @@ body{padding:20px}
 
 <section>
 
+<!-- 今日のミッション -->
+<div class="card">
+<h2>🌟 今日のミッション</h2>
+<table class="mission-table">
+<thead>
+<tr>
+<th>項目</th>
+<th>👦 兄</th>
+<th>👧 妹</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>📚 宿題</td>
+<td><input type="checkbox" id="mission-brother-homework"></td>
+<td><input type="checkbox" id="mission-sister-homework"></td>
+</tr>
+<tr>
+<td>🎒 明日の準備</td>
+<td><input type="checkbox" id="mission-brother-prepare"></td>
+<td><input type="checkbox" id="mission-sister-prepare"></td>
+</tr>
+</tbody>
+</table>
+<div id="missionMessage"></div>
+</div>
+
 <div class="card">
 <h2>📚 子どもの時間割</h2>
 <div class="timetable-buttons">
@@ -306,6 +368,15 @@ var d=String(date.getDate()).padStart(2,"0");
 return y+"-"+m+"-"+d;
 }
 
+/* 9時を1日の区切りにする */
+function getMissionDate(){
+var now=new Date();
+if(now.getHours()<9){
+now.setDate(now.getDate()-1);
+}
+return dateString(now);
+}
+
 var today=new Date();
 var currentMonth=new Date(today.getFullYear(),today.getMonth(),1);
 var selectedDate=dateString(today);
@@ -323,6 +394,11 @@ var recurringListener=null;
 var hiddenListener=null;
 var hiddenAI={};
 var editingEventId=null;
+
+/* ミッション用データ */
+var missionListener=null;
+var missionDate="";
+var missionData={};
 
 document.getElementById("today").textContent=
 today.toLocaleDateString("ja-JP",{
@@ -345,13 +421,16 @@ document.getElementById("login").classList.toggle("hidden",!!user);
 document.getElementById("app").classList.toggle("hidden",!user);
 
 if(user){
+listenDailyMissions();
 listenManualSupplies();
 listenEvents();
 listenRecurringExceptions();
 listenTimetables();
 listenAISupplies();
 listenHiddenAISupplies();
+renderCalendar();
 }else{
+if(missionListener){missionListener();missionListener=null;}
 if(timetableListener){timetableListener();timetableListener=null;}
 if(manualListener){manualListener();manualListener=null;}
 if(eventListener){eventListener();eventListener=null;}
@@ -363,6 +442,98 @@ aiData={brother:null,sister:null};
 manualSupplies=[];
 hiddenAI={};
 recurringExceptions={};
+missionData={};
+missionDate="";
+}
+});
+
+/* 今日のミッションを読み込む */
+function listenDailyMissions(){
+if(missionListener){
+missionListener();
+missionListener=null;
+}
+
+missionDate=getMissionDate();
+missionData={};
+renderDailyMissions();
+
+missionListener=db.collection("dailyMissions")
+.doc(missionDate)
+.onSnapshot(function(doc){
+missionData=doc.exists?doc.data():{};
+renderDailyMissions();
+},function(){
+document.getElementById("missionMessage").textContent=
+"ミッションを読み込めませんでした。";
+});
+}
+
+/* ミッションの表示 */
+function renderDailyMissions(){
+var ids=[
+"brother-homework",
+"sister-homework",
+"brother-prepare",
+"sister-prepare"
+];
+
+var count=0;
+
+ids.forEach(function(id){
+var checkbox=document.getElementById("mission-"+id);
+if(!checkbox)return;
+var checked=!!missionData[id];
+checkbox.checked=checked;
+if(checked)count++;
+});
+
+document.getElementById("missionMessage").textContent=
+count===4?"🎉 今日のミッション達成！":count+"/4 完了";
+}
+
+/* ミッションのチェックを保存 */
+function updateMission(id,checked){
+var todayKey=getMissionDate();
+
+if(todayKey!==missionDate){
+listenDailyMissions();
+}
+
+var updateData={};
+updateData[id]=checked;
+updateData.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+
+db.collection("dailyMissions")
+.doc(todayKey)
+.set(updateData,{merge:true})
+.catch(function(){
+alert("チェックを保存できませんでした。通信を確認してください。");
+});
+}
+
+/* チェックボタンの設定 */
+[
+"brother-homework",
+"sister-homework",
+"brother-prepare",
+"sister-prepare"
+].forEach(function(id){
+document.getElementById("mission-"+id).onchange=function(){
+updateMission(id,this.checked);
+};
+});
+
+/* 9時を過ぎたら新しい日のミッションに切り替える */
+setInterval(function(){
+if(auth.currentUser&&getMissionDate()!==missionDate){
+listenDailyMissions();
+}
+},30000);
+
+document.addEventListener("visibilitychange",function(){
+if(!document.hidden&&auth.currentUser&&getMissionDate()!==missionDate){
+listenDailyMissions();
 }
 });
 
