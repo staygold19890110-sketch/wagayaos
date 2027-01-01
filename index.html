@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -61,7 +62,6 @@ li {
 </div>
 
 <div id="app" class="hidden">
-
   <div class="card">
     <h2>📅 家族の予定</h2>
     <p>ここに家族の予定を追加していこう！</p>
@@ -84,30 +84,12 @@ li {
   <button id="logoutButton">ログアウト</button>
 </div>
 
-<script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
-import {
-  getAuth,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from
-"https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  onSnapshot,
-  deleteDoc,
-  doc,
-  serverTimestamp
-} from
-"https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-const firebaseConfig = {
+<script>
+var firebaseConfig = {
   apiKey: "AIzaSyBZgO-RmImH3R0fcoJhpYRKNZ1-qXv6eCI",
   authDomain: "wagayaos.firebaseapp.com",
   projectId: "wagayaos",
@@ -117,32 +99,36 @@ const firebaseConfig = {
   measurementId: "G-YPXBG818M6"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+firebase.initializeApp(firebaseConfig);
+var auth = firebase.auth();
+var db = firebase.firestore();
 
 document.getElementById("today").textContent =
-new Date().toLocaleDateString("ja-JP", {
-  year:"numeric",
-  month:"long",
-  day:"numeric",
-  weekday:"long"
-});
+  new Date().toLocaleDateString("ja-JP", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long"
+  });
 
-document.getElementById("loginButton").onclick = async () => {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const message = document.getElementById("message");
+document.getElementById("loginButton").onclick = function() {
+  var email = document.getElementById("email").value.trim();
+  var password = document.getElementById("password").value;
+  var message = document.getElementById("message");
 
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-    message.textContent = "";
-  } catch (error) {
-    message.textContent = "ログインできません。入力を確認してね。";
-  }
+  message.textContent = "ログイン中です...";
+
+  auth.signInWithEmailAndPassword(email, password)
+    .then(function() {
+      message.textContent = "";
+    })
+    .catch(function(error) {
+      message.textContent =
+        "ログインできません。メールアドレスとパスワードを確認してね。";
+    });
 };
 
-onAuthStateChanged(auth, user => {
+auth.onAuthStateChanged(function(user) {
   document.getElementById("login").classList.toggle("hidden", !!user);
   document.getElementById("app").classList.toggle("hidden", !user);
 
@@ -153,55 +139,66 @@ onAuthStateChanged(auth, user => {
 });
 
 function showList(name) {
-  const list = document.getElementById(name);
-  const place = collection(db, name);
+  var list = document.getElementById(name);
 
-  onSnapshot(place, snapshot => {
+  db.collection(name).onSnapshot(function(snapshot) {
     list.innerHTML = "";
 
-    snapshot.forEach(record => {
-      const li = document.createElement("li");
-      const span = document.createElement("span");
+    snapshot.forEach(function(record) {
+      var li = document.createElement("li");
+      var span = document.createElement("span");
       span.textContent = record.data().text;
 
-      const button = document.createElement("button");
+      var button = document.createElement("button");
       button.textContent = "削除";
       button.className = "delete";
-      button.onclick = async () => {
-        await deleteDoc(doc(db, name, record.id));
+
+      button.onclick = function() {
+        db.collection(name).doc(record.id).delete()
+          .catch(function(error) {
+            document.getElementById("message").textContent =
+              "削除できませんでした。";
+          });
       };
 
       li.appendChild(span);
       li.appendChild(button);
       list.appendChild(li);
     });
-  }, error => {
+  }, function(error) {
     document.getElementById("message").textContent =
       "データを読み込めませんでした。";
   });
 }
 
-async function addItem(name, inputId) {
-  const input = document.getElementById(inputId);
-  const value = input.value.trim();
+function addItem(name, inputId) {
+  var input = document.getElementById(inputId);
+  var value = input.value.trim();
+
   if (!value) return;
 
-  await addDoc(collection(db, name), {
+  db.collection(name).add({
     text: value,
-    createdAt: serverTimestamp()
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function() {
+    input.value = "";
+  }).catch(function(error) {
+    document.getElementById("message").textContent =
+      "追加できませんでした。";
   });
-
-  input.value = "";
 }
 
-document.getElementById("addItem").onclick =
-() => addItem("items", "itemInput");
+document.getElementById("addItem").onclick = function() {
+  addItem("items", "itemInput");
+};
 
-document.getElementById("addShop").onclick =
-() => addItem("shopping", "shopInput");
+document.getElementById("addShop").onclick = function() {
+  addItem("shopping", "shopInput");
+};
 
-document.getElementById("logoutButton").onclick =
-() => signOut(auth);
+document.getElementById("logoutButton").onclick = function() {
+  auth.signOut();
+};
 </script>
 
 </body>
