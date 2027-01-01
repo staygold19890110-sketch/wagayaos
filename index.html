@@ -7,54 +7,183 @@
 <title>わが家OS</title>
 <style>
 * { box-sizing: border-box; }
+
 body {
-  font-family: sans-serif;
-  background: #f2f5f8;
-  color: #263445;
   margin: 0;
-  padding: 16px;
+  padding: 14px;
+  font-family: sans-serif;
+  color: #263445;
+  background: #edf1f5;
 }
-h1 { color: #315b85; }
+
+header {
+  background: #263c50;
+  color: white;
+  padding: 15px 20px;
+  border-radius: 15px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header h1 { margin: 0; font-size: 25px; }
+header p { margin: 4px 0 0; color: #cbd5e1; }
+
+#login {
+  max-width: 450px;
+  margin: 40px auto;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
 .card {
   background: white;
-  padding: 18px;
-  margin: 15px 0;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px #ddd;
+  padding: 16px;
+  border-radius: 15px;
+  box-shadow: 0 2px 8px #dce2e8;
+  margin-bottom: 12px;
 }
-input, button {
-  padding: 12px;
+
+h2 { margin: 0 0 12px; font-size: 20px; }
+
+input, select, button {
   font-size: 16px;
+  padding: 11px;
   border-radius: 8px;
-  border: 1px solid #ccc;
-  margin: 4px 0;
+  border: 1px solid #cbd5e1;
 }
-input { width: 100%; }
+
+input { width: 100%; margin: 4px 0; }
+
 button {
   background: #315b85;
   color: white;
   border: none;
+  cursor: pointer;
+  margin: 4px 2px;
 }
-li {
-  margin: 12px 0;
+
+button:active { opacity: .7; }
+
+.monthbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  margin-bottom: 10px;
 }
-.delete { background: #b65c5c; }
+
+.monthbar h2 { margin: 0; }
+
+.monthbar button { font-size: 20px; }
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.weekday {
+  text-align: center;
+  font-weight: bold;
+  padding: 7px 0;
+  color: #536579;
+}
+
+.day {
+  min-height: 68px;
+  background: #f3f6f9;
+  border-radius: 8px;
+  padding: 5px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.day.selected { border-color: #315b85; background: #e8f0f8; }
+.day.today .daynum { color: #315b85; font-weight: bold; }
+.daynum { font-size: 14px; }
+
+.event {
+  font-size: 11px;
+  padding: 3px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: #dce9f7;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.event.父 { background: #dce9f7; }
+.event.母 { background: #f9e1e8; }
+.event.子ども { background: #e3f0d9; }
+
+#selectedDate {
+  font-weight: bold;
+  margin: 12px 0 4px;
+}
+
+.eventrow, .listrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.listrow span { flex: 1; }
+
+.listrow input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.done { text-decoration: line-through; color: #999; }
+
+.delete {
+  background: #b65c5c;
+  font-size: 12px;
+  padding: 7px 9px;
+}
+
+.addrow {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.addrow input { flex: 1; min-width: 0; }
+
 .hidden { display: none; }
-#message { color: #b65c5c; }
+#message { color: #b65c5c; font-size: 14px; }
+
+@media (max-width: 650px) {
+  .layout { grid-template-columns: 1fr; }
+  .day { min-height: 52px; }
+}
 </style>
 </head>
+
 <body>
 
-<h1>🏠 わが家OS</h1>
-<p id="today"></p>
+<header>
+  <div>
+    <h1>🏠 わが家OS</h1>
+    <p id="today"></p>
+  </div>
+  <div>FAMILY BOARD</div>
+</header>
 
 <div id="login" class="card">
   <h2>🔐 家族ログイン</h2>
-  <p>家族用のメールアドレスとパスワードを入力してね。</p>
   <input id="email" type="email" placeholder="メールアドレス">
   <input id="password" type="password" placeholder="パスワード">
   <button id="loginButton">ログイン</button>
@@ -62,26 +191,58 @@ li {
 </div>
 
 <div id="app" class="hidden">
-  <div class="card">
-    <h2>📅 家族の予定</h2>
-    <p>ここに家族の予定を追加していこう！</p>
-  </div>
 
-  <div class="card">
-    <h2>🎒 明日の持ち物</h2>
-    <ul id="items"></ul>
-    <input id="itemInput" placeholder="持ち物を入力">
-    <button id="addItem">追加</button>
-  </div>
+  <div class="layout">
 
-  <div class="card">
-    <h2>🛒 買い物リスト</h2>
-    <ul id="shopping"></ul>
-    <input id="shopInput" placeholder="買うものを入力">
-    <button id="addShop">追加</button>
-  </div>
+    <section class="card">
+      <div class="monthbar">
+        <button id="prevMonth">‹</button>
+        <h2 id="monthTitle">家族カレンダー</h2>
+        <button id="nextMonth">›</button>
+      </div>
 
-  <button id="logoutButton">ログアウト</button>
+      <div class="calendar" id="calendar"></div>
+
+      <div id="selectedDate"></div>
+      <div id="eventList"></div>
+
+      <div style="margin-top:12px;">
+        <input id="eventName" placeholder="予定を入力（例：テニス）">
+        <div class="addrow">
+          <select id="eventPerson">
+            <option>家族</option>
+            <option>父</option>
+            <option>母</option>
+            <option>子ども</option>
+          </select>
+          <button id="addEvent">予定を追加</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2>🎒 学校の持ち物</h2>
+        <div id="items"></div>
+        <div class="addrow">
+          <input id="itemInput" placeholder="持ち物を入力">
+          <button id="addItem">追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🛒 買い物リスト</h2>
+        <div id="shopping"></div>
+        <div class="addrow">
+          <input id="shopInput" placeholder="買うものを入力">
+          <button id="addShop">追加</button>
+        </div>
+      </div>
+
+      <button id="logoutButton">ログアウト</button>
+    </section>
+
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -103,8 +264,20 @@ firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
 var db = firebase.firestore();
 
+function dateString(date) {
+  var y = date.getFullYear();
+  var m = String(date.getMonth() + 1).padStart(2, "0");
+  var d = String(date.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + d;
+}
+
+var today = new Date();
+var currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+var selectedDate = dateString(today);
+var events = [];
+
 document.getElementById("today").textContent =
-  new Date().toLocaleDateString("ja-JP", {
+  today.toLocaleDateString("ja-JP", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -114,17 +287,12 @@ document.getElementById("today").textContent =
 document.getElementById("loginButton").onclick = function() {
   var email = document.getElementById("email").value.trim();
   var password = document.getElementById("password").value;
-  var message = document.getElementById("message");
-
-  message.textContent = "ログイン中です...";
+  document.getElementById("message").textContent = "ログイン中です...";
 
   auth.signInWithEmailAndPassword(email, password)
-    .then(function() {
-      message.textContent = "";
-    })
     .catch(function(error) {
-      message.textContent =
-        "ログインできません。メールアドレスとパスワードを確認してね。";
+      document.getElementById("message").textContent =
+        "ログインできません。入力を確認してください。";
     });
 };
 
@@ -135,56 +303,65 @@ auth.onAuthStateChanged(function(user) {
   if (user) {
     showList("items");
     showList("shopping");
+    listenEvents();
   }
 });
 
 function showList(name) {
-  var list = document.getElementById(name);
-
   db.collection(name).onSnapshot(function(snapshot) {
+    var list = document.getElementById(name);
     list.innerHTML = "";
 
     snapshot.forEach(function(record) {
-      var li = document.createElement("li");
+      var data = record.data();
+      var row = document.createElement("div");
+      row.className = "listrow";
+
+      var check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = !!data.done;
+
       var span = document.createElement("span");
-      span.textContent = record.data().text;
+      span.textContent = data.text || "";
+      if (data.done) span.className = "done";
 
-      var button = document.createElement("button");
-      button.textContent = "削除";
-      button.className = "delete";
-
-      button.onclick = function() {
-        db.collection(name).doc(record.id).delete()
-          .catch(function(error) {
-            document.getElementById("message").textContent =
-              "削除できませんでした。";
-          });
+      check.onchange = function() {
+        db.collection(name).doc(record.id).update({
+          done: check.checked
+        });
       };
 
-      li.appendChild(span);
-      li.appendChild(button);
-      list.appendChild(li);
+      var del = document.createElement("button");
+      del.textContent = "削除";
+      del.className = "delete";
+      del.onclick = function() {
+        db.collection(name).doc(record.id).delete();
+      };
+
+      row.appendChild(check);
+      row.appendChild(span);
+      row.appendChild(del);
+      list.appendChild(row);
     });
   }, function(error) {
     document.getElementById("message").textContent =
-      "データを読み込めませんでした。";
+      "リストを読み込めませんでした。";
   });
 }
 
 function addItem(name, inputId) {
   var input = document.getElementById(inputId);
   var value = input.value.trim();
-
   if (!value) return;
 
   db.collection(name).add({
     text: value,
+    done: false,
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
   }).then(function() {
     input.value = "";
-  }).catch(function(error) {
-    document.getElementById("message").textContent =
-      "追加できませんでした。";
+  }).catch(function() {
+    document.getElementById("message").textContent = "追加できませんでした。";
   });
 }
 
@@ -194,6 +371,148 @@ document.getElementById("addItem").onclick = function() {
 
 document.getElementById("addShop").onclick = function() {
   addItem("shopping", "shopInput");
+};
+
+function listenEvents() {
+  db.collection("familyEvents").onSnapshot(function(snapshot) {
+    events = [];
+    snapshot.forEach(function(record) {
+      var data = record.data();
+      events.push({
+        id: record.id,
+        date: data.date,
+        name: data.name,
+        person: data.person || "家族"
+      });
+    });
+    renderCalendar();
+  }, function(error) {
+    document.getElementById("message").textContent =
+      "予定を読み込めませんでした。";
+  });
+}
+
+function renderCalendar() {
+  var calendar = document.getElementById("calendar");
+  calendar.innerHTML = "";
+
+  var weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+  weekdays.forEach(function(day) {
+    var cell = document.createElement("div");
+    cell.className = "weekday";
+    cell.textContent = day;
+    calendar.appendChild(cell);
+  });
+
+  var year = currentMonth.getFullYear();
+  var month = currentMonth.getMonth();
+  document.getElementById("monthTitle").textContent =
+    year + "年 " + (month + 1) + "月";
+
+  var firstDay = new Date(year, month, 1).getDay();
+  var days = new Date(year, month + 1, 0).getDate();
+
+  for (var i = 0; i < firstDay; i++) {
+    calendar.appendChild(document.createElement("div"));
+  }
+
+  for (var d = 1; d <= days; d++) {
+    var date = new Date(year, month, d);
+    var key = dateString(date);
+
+    var cell = document.createElement("div");
+    cell.className = "day";
+    if (key === selectedDate) cell.classList.add("selected");
+    if (key === dateString(new Date())) cell.classList.add("today");
+
+    var number = document.createElement("div");
+    number.className = "daynum";
+    number.textContent = d;
+    cell.appendChild(number);
+
+    events.filter(function(event) {
+      return event.date === key;
+    }).forEach(function(event) {
+      var label = document.createElement("div");
+      label.className = "event " + event.person;
+      label.textContent = event.name;
+      cell.appendChild(label);
+    });
+
+    cell.onclick = function(dateKey) {
+      return function() {
+        selectedDate = dateKey;
+        renderCalendar();
+      };
+    }(key);
+
+    calendar.appendChild(cell);
+  }
+
+  renderEventList();
+}
+
+function renderEventList() {
+  document.getElementById("selectedDate").textContent =
+    "📌 " + selectedDate + " の予定";
+
+  var list = document.getElementById("eventList");
+  list.innerHTML = "";
+
+  var dayEvents = events.filter(function(event) {
+    return event.date === selectedDate;
+  });
+
+  if (dayEvents.length === 0) {
+    list.textContent = "予定はまだありません";
+  }
+
+  dayEvents.forEach(function(event) {
+    var row = document.createElement("div");
+    row.className = "eventrow";
+
+    var label = document.createElement("span");
+    label.textContent = event.person + "： " + event.name;
+
+    var del = document.createElement("button");
+    del.textContent = "削除";
+    del.className = "delete";
+    del.onclick = function() {
+      db.collection("familyEvents").doc(event.id).delete();
+    };
+
+    row.appendChild(label);
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+document.getElementById("prevMonth").onclick = function() {
+  currentMonth.setMonth(currentMonth.getMonth() - 1);
+  renderCalendar();
+};
+
+document.getElementById("nextMonth").onclick = function() {
+  currentMonth.setMonth(currentMonth.getMonth() + 1);
+  renderCalendar();
+};
+
+document.getElementById("addEvent").onclick = function() {
+  var name = document.getElementById("eventName").value.trim();
+  var person = document.getElementById("eventPerson").value;
+
+  if (!name) return;
+
+  db.collection("familyEvents").add({
+    date: selectedDate,
+    name: name,
+    person: person,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function() {
+    document.getElementById("eventName").value = "";
+  }).catch(function() {
+    document.getElementById("message").textContent = "予定を追加できませんでした。";
+  });
 };
 
 document.getElementById("logoutButton").onclick = function() {
