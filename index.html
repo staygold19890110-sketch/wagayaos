@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -33,18 +31,23 @@ button {
   color: white;
   border: none;
 }
-li { margin: 12px 0; }
+li {
+  margin: 12px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.delete { background: #b65c5c; }
 </style>
 </head>
 <body>
+
 <h1>🏠 わが家OS</h1>
 <p id="today"></p>
 
 <div class="card">
 <h2>📅 家族の予定</h2>
-<ul id="events">
-<li>学校・家族の予定をここに追加</li>
-</ul>
+<p>これから予定表を追加していこう！</p>
 </div>
 
 <div class="card">
@@ -68,23 +71,62 @@ year:"numeric", month:"long", day:"numeric",
 weekday:"long"
 });
 
+function load(id) {
+try {
+return JSON.parse(localStorage.getItem(id)) || [];
+} catch(e) {
+return [];
+}
+}
+
+function save(id, data) {
+localStorage.setItem(id, JSON.stringify(data));
+}
+
+function render(id) {
+const list = document.getElementById(id);
+list.innerHTML = "";
+load(id).forEach((value, index) => {
+const li = document.createElement("li");
+const span = document.createElement("span");
+span.textContent = value;
+const button = document.createElement("button");
+button.textContent = "削除";
+button.className = "delete";
+button.onclick = () => {
+const data = load(id);
+data.splice(index, 1);
+save(id, data);
+render(id);
+};
+li.appendChild(span);
+li.appendChild(button);
+list.appendChild(li);
+});
+}
+
+function add(id, inputId) {
+const input = document.getElementById(inputId);
+const value = input.value.trim();
+if (!value) return;
+const data = load(id);
+data.push(value);
+save(id, data);
+input.value = "";
+render(id);
+}
+
 function addItem() {
- const input = document.getElementById("itemInput");
- if (!input.value.trim()) return;
- addToList("items", input.value);
- input.value = "";
+add("items", "itemInput");
 }
+
 function addShop() {
- const input = document.getElementById("shopInput");
- if (!input.value.trim()) return;
- addToList("shopping", input.value);
- input.value = "";
+add("shopping", "shopInput");
 }
-function addToList(id, value) {
- const li = document.createElement("li");
- li.textContent = value;
- document.getElementById(id).appendChild(li);
-}
+
+render("items");
+render("shopping");
 </script>
+
 </body>
 </html>
