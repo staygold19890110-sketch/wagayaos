@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -12,76 +11,39 @@ body {
   background: #f2f5f8;
   color: #263445;
   margin: 0;
-  padding: 15px;
+  padding: 16px;
 }
 h1 { color: #315b85; }
 .card {
   background: white;
-  padding: 15px;
+  padding: 18px;
   margin: 15px 0;
   border-radius: 14px;
   box-shadow: 0 2px 8px #ddd;
 }
-button, input, select {
-  padding: 10px;
-  font-size: 15px;
+input, button {
+  padding: 12px;
+  font-size: 16px;
   border-radius: 8px;
   border: 1px solid #ccc;
+  margin: 4px 0;
 }
+input { width: 100%; }
 button {
   background: #315b85;
   color: white;
   border: none;
-  cursor: pointer;
 }
-.month {
+li {
+  margin: 12px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 5px;
-}
-.month h2 { font-size: 20px; }
-.calendar {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-}
-.weekday {
-  text-align: center;
-  font-weight: bold;
-  padding: 7px 0;
-  font-size: 12px;
-}
-.day {
-  background: #f5f7fa;
-  border-radius: 6px;
-  min-height: 75px;
-  padding: 5px 2px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.day.today { border: 2px solid #315b85; }
-.day.selected { background: #e3efff; }
-.event {
-  border-radius: 4px;
-  padding: 3px;
-  margin-top: 3px;
-  font-size: 10px;
-  color: #263445;
-}
-.blue { background: #c9ddff; }
-.pink { background: #f8d3e2; }
-.green { background: #ccebd5; }
-.orange { background: #ffe0bd; }
-input, select { margin: 4px 0; max-width: 100%; }
-.full { width: 100%; }
-li {
-  margin: 10px 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 .delete { background: #b65c5c; }
+.hidden { display: none; }
+#message { color: #b65c5c; }
 </style>
 </head>
 <body>
@@ -89,241 +51,157 @@ li {
 <h1>🏠 わが家OS</h1>
 <p id="today"></p>
 
-<div class="card">
-<h2>📅 家族のカレンダー</h2>
-<div class="month">
-<button onclick="changeMonth(-1)">◀ 前月</button>
-<h2 id="monthTitle"></h2>
-<button onclick="changeMonth(1)">翌月 ▶</button>
+<div id="login" class="card">
+  <h2>🔐 家族ログイン</h2>
+  <p>家族用のメールアドレスとパスワードを入力してね。</p>
+  <input id="email" type="email" placeholder="メールアドレス">
+  <input id="password" type="password" placeholder="パスワード">
+  <button id="loginButton">ログイン</button>
+  <p id="message"></p>
 </div>
 
-<div class="calendar" id="calendar"></div>
+<div id="app" class="hidden">
 
-<h3>✏️ 予定を登録</h3>
-<input type="date" id="eventDate" class="full">
-<input type="text" id="eventName" placeholder="予定を入力" class="full">
-<select id="eventPerson" class="full">
-<option value="blue">パパ 🔵</option>
-<option value="pink">ママ 🩷</option>
-<option value="green">子ども 🟢</option>
-<option value="orange">家族 🟠</option>
-</select>
-<button onclick="addEvent()" class="full">予定を追加</button>
+  <div class="card">
+    <h2>📅 家族の予定</h2>
+    <p>ここに家族の予定を追加していこう！</p>
+  </div>
 
-<h3>登録した予定</h3>
-<ul id="eventList"></ul>
+  <div class="card">
+    <h2>🎒 明日の持ち物</h2>
+    <ul id="items"></ul>
+    <input id="itemInput" placeholder="持ち物を入力">
+    <button id="addItem">追加</button>
+  </div>
+
+  <div class="card">
+    <h2>🛒 買い物リスト</h2>
+    <ul id="shopping"></ul>
+    <input id="shopInput" placeholder="買うものを入力">
+    <button id="addShop">追加</button>
+  </div>
+
+  <button id="logoutButton">ログアウト</button>
 </div>
 
-<div class="card">
-<h2>🎒 明日の持ち物</h2>
-<ul id="items"></ul>
-<input id="itemInput" placeholder="持ち物を入力">
-<button onclick="addItem()">追加</button>
-</div>
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 
-<div class="card">
-<h2>🛒 買い物リスト</h2>
-<ul id="shopping"></ul>
-<input id="shopInput" placeholder="買うものを入力">
-<button onclick="addShop()">追加</button>
-</div>
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-<script>
-const today = new Date();
-let shownYear = today.getFullYear();
-let shownMonth = today.getMonth();
-let selectedDate = today.toISOString().slice(0,10);
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  deleteDoc,
+  doc,
+  serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBZgO-RmImH3R0fcoJhpYRKNZ1-qXv6eCI",
+  authDomain: "wagayaos.firebaseapp.com",
+  projectId: "wagayaos",
+  storageBucket: "wagayaos.firebasestorage.app",
+  messagingSenderId: "87571878346",
+  appId: "1:87571878346:web:d5272ee18d4f955a3c3f33",
+  measurementId: "G-YPXBG818M6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 document.getElementById("today").textContent =
-today.toLocaleDateString("ja-JP", {
-year:"numeric", month:"long", day:"numeric",
-weekday:"long"
+new Date().toLocaleDateString("ja-JP", {
+  year:"numeric",
+  month:"long",
+  day:"numeric",
+  weekday:"long"
 });
 
-document.getElementById("eventDate").value = selectedDate;
+document.getElementById("loginButton").onclick = async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
 
-function load(id) {
-try {
-return JSON.parse(localStorage.getItem(id)) || [];
-} catch(e) {
-return [];
-}
-}
-
-function save(id, data) {
-localStorage.setItem(id, JSON.stringify(data));
-}
-
-function changeMonth(amount) {
-shownMonth += amount;
-if (shownMonth < 0) {
-shownMonth = 11;
-shownYear--;
-}
-if (shownMonth > 11) {
-shownMonth = 0;
-shownYear++;
-}
-renderCalendar();
-}
-
-function renderCalendar() {
-const calendar = document.getElementById("calendar");
-calendar.innerHTML = "";
-
-document.getElementById("monthTitle").textContent =
-shownYear + "年 " + (shownMonth + 1) + "月";
-
-["日","月","火","水","木","金","土"].forEach(day => {
-const el = document.createElement("div");
-el.className = "weekday";
-el.textContent = day;
-calendar.appendChild(el);
-});
-
-const firstDay = new Date(shownYear, shownMonth, 1).getDay();
-const lastDate = new Date(shownYear, shownMonth + 1, 0).getDate();
-const events = load("familyEvents");
-
-for (let i = 0; i < firstDay; i++) {
-calendar.appendChild(document.createElement("div"));
-}
-
-for (let day = 1; day <= lastDate; day++) {
-const date = shownYear + "-" +
-String(shownMonth + 1).padStart(2,"0") + "-" +
-String(day).padStart(2,"0");
-
-const cell = document.createElement("div");
-cell.className = "day";
-
-if (date === today.getFullYear() + "-" +
-String(today.getMonth()+1).padStart(2,"0") + "-" +
-String(today.getDate()).padStart(2,"0")) {
-cell.classList.add("today");
-}
-if (date === selectedDate) cell.classList.add("selected");
-
-const number = document.createElement("div");
-number.textContent = day;
-cell.appendChild(number);
-
-events.filter(e => e.date === date).forEach(e => {
-const item = document.createElement("div");
-item.className = "event " + e.person;
-item.textContent = e.name;
-cell.appendChild(item);
-});
-
-cell.onclick = () => {
-selectedDate = date;
-document.getElementById("eventDate").value = date;
-renderCalendar();
-renderEventList();
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    message.textContent = "";
+  } catch (error) {
+    message.textContent = "ログインできません。入力を確認してね。";
+  }
 };
 
-calendar.appendChild(cell);
-}
-}
+onAuthStateChanged(auth, user => {
+  document.getElementById("login").classList.toggle("hidden", !!user);
+  document.getElementById("app").classList.toggle("hidden", !user);
 
-function addEvent() {
-const date = document.getElementById("eventDate").value;
-const name = document.getElementById("eventName").value.trim();
-const person = document.getElementById("eventPerson").value;
-
-if (!date || !name) {
-alert("日付と予定を入力してね");
-return;
-}
-
-const events = load("familyEvents");
-events.push({date, name, person});
-save("familyEvents", events);
-
-selectedDate = date;
-shownYear = Number(date.slice(0,4));
-shownMonth = Number(date.slice(5,7)) - 1;
-
-document.getElementById("eventName").value = "";
-renderCalendar();
-renderEventList();
-}
-
-function renderEventList() {
-const list = document.getElementById("eventList");
-list.innerHTML = "";
-
-const events = load("familyEvents")
-.filter(e => e.date === selectedDate);
-
-events.forEach(e => {
-const li = document.createElement("li");
-const span = document.createElement("span");
-span.textContent = e.name;
-
-const button = document.createElement("button");
-button.textContent = "削除";
-button.className = "delete";
-button.onclick = () => {
-const all = load("familyEvents");
-const index = all.indexOf(e);
-if (index >= 0) all.splice(index,1);
-save("familyEvents",all);
-renderCalendar();
-renderEventList();
-};
-
-li.appendChild(span);
-li.appendChild(button);
-list.appendChild(li);
+  if (user) {
+    showList("items");
+    showList("shopping");
+  }
 });
+
+function showList(name) {
+  const list = document.getElementById(name);
+  const place = collection(db, name);
+
+  onSnapshot(place, snapshot => {
+    list.innerHTML = "";
+
+    snapshot.forEach(record => {
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.textContent = record.data().text;
+
+      const button = document.createElement("button");
+      button.textContent = "削除";
+      button.className = "delete";
+      button.onclick = async () => {
+        await deleteDoc(doc(db, name, record.id));
+      };
+
+      li.appendChild(span);
+      li.appendChild(button);
+      list.appendChild(li);
+    });
+  }, error => {
+    document.getElementById("message").textContent =
+      "データを読み込めませんでした。";
+  });
 }
 
-function renderList(id) {
-const list = document.getElementById(id);
-list.innerHTML = "";
-load(id).forEach((value,index) => {
-const li = document.createElement("li");
-const span = document.createElement("span");
-span.textContent = value;
-const button = document.createElement("button");
-button.textContent = "削除";
-button.className = "delete";
-button.onclick = () => {
-const data = load(id);
-data.splice(index,1);
-save(id,data);
-renderList(id);
-};
-li.appendChild(span);
-li.appendChild(button);
-list.appendChild(li);
-});
+async function addItem(name, inputId) {
+  const input = document.getElementById(inputId);
+  const value = input.value.trim();
+  if (!value) return;
+
+  await addDoc(collection(db, name), {
+    text: value,
+    createdAt: serverTimestamp()
+  });
+
+  input.value = "";
 }
 
-function add(id,inputId) {
-const input = document.getElementById(inputId);
-const value = input.value.trim();
-if (!value) return;
-const data = load(id);
-data.push(value);
-save(id,data);
-input.value = "";
-renderList(id);
-}
+document.getElementById("addItem").onclick =
+() => addItem("items", "itemInput");
 
-function addItem() {
-add("items","itemInput");
-}
+document.getElementById("addShop").onclick =
+() => addItem("shopping", "shopInput");
 
-function addShop() {
-add("shopping","shopInput");
-}
-
-renderCalendar();
-renderEventList();
-renderList("items");
-renderList("shopping");
+document.getElementById("logoutButton").onclick =
+() => signOut(auth);
 </script>
 
 </body>
