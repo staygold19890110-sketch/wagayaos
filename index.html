@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -49,7 +48,13 @@ button{background:#315b85;color:white;border:none;cursor:pointer;margin:4px 2px}
 #sisterButton{background:#a65379}
 .timetable-note{font-size:13px;color:#718096;margin:8px 0 0}
 
-/* 時間割表示画面：古いSafari対応 */
+/* AI持ち物 */
+.ai-note{font-size:13px;color:#718096;margin:0 0 10px}
+.ai-date{font-weight:bold;color:#315b85;margin:12px 0 5px}
+.ai-child{font-size:12px;color:#718096;margin-left:5px}
+.ai-item{padding:7px 9px;margin:4px 0;background:#f1f5f9;border-radius:7px}
+
+/* 時間割表示画面 */
 #timetableModal{
 position:fixed;
 top:0;
@@ -63,16 +68,8 @@ padding:12px;
 overflow:auto;
 -webkit-overflow-scrolling:touch;
 }
-#timetableModal.open{
-display:block;
-}
-.modal-header{
-display:flex;
-align-items:center;
-justify-content:space-between;
-color:white;
-gap:8px;
-}
+#timetableModal.open{display:block}
+.modal-header{display:flex;align-items:center;justify-content:space-between;color:white;gap:8px}
 .modal-header h2{margin:0;font-size:20px}
 .modal-header button{background:#536579}
 #timetableImage{
@@ -80,30 +77,23 @@ display:block;
 max-width:100%;
 width:auto;
 height:auto;
-max-height:calc(100vh - 150px);
+max-height:calc(100vh - 190px);
 object-fit:contain;
 margin:12px auto;
 background:white;
 border-radius:5px;
 }
-#noTimetable{
-color:white;
-text-align:center;
-margin:50px auto;
-font-size:18px;
-}
-#uploadButton{
+#noTimetable{color:white;text-align:center;margin:50px auto;font-size:18px}
+#uploadButton,#aiReadButton{
 display:block;
 margin:10px auto;
-background:#315b85;
 padding:13px 22px;
+width:100%;
+max-width:360px;
 }
-#uploadStatus{
-color:white;
-text-align:center;
-font-size:13px;
-margin:5px;
-}
+#uploadButton{background:#315b85}
+#aiReadButton{background:#27805c}
+#uploadStatus{color:white;text-align:center;font-size:13px;margin:8px}
 #timetableFile{display:none}
 
 @media(max-width:650px){
@@ -168,6 +158,12 @@ margin:5px;
 </div>
 
 <div class="card">
+<h2>🤖 AIが読んだ持ち物</h2>
+<p class="ai-note">時間割から読み取った日付別の持ち物です。</p>
+<div id="aiSupplies">読み込み中...</div>
+</div>
+
+<div class="card">
 <h2>🎒 学校の持ち物</h2>
 <div id="items"></div>
 <div class="addrow">
@@ -205,6 +201,7 @@ margin:5px;
 
 <button id="uploadButton">📷 時間割の画像を登録・変更</button>
 <input type="file" id="timetableFile" accept="image/*">
+<button id="aiReadButton">🤖 この時間割から持ち物を読み取る</button>
 <div id="uploadStatus"></div>
 </div>
 
@@ -227,6 +224,9 @@ firebase.initializeApp(firebaseConfig);
 var auth=firebase.auth();
 var db=firebase.firestore();
 
+/* Apps ScriptのWebアプリURL */
+var AI_URL="https://script.google.com/macros/s/AKfycbycbAQ4UEtNW4tBj_69fxllvoB8lHkzK0vL8XL88-w0aKPhn0SLcc0Hd8GJBg6uSFe6/exec";
+
 function dateString(date){
 var y=date.getFullYear();
 var m=String(date.getMonth()+1).padStart(2,"0");
@@ -241,6 +241,8 @@ var events=[];
 var currentChild="brother";
 var timetableImages={brother:null,sister:null};
 var timetableListener=null;
+var aiListeners=[];
+var aiData={brother:null,sister:null};
 
 document.getElementById("today").textContent=
 today.toLocaleDateString("ja-JP",{
@@ -259,16 +261,23 @@ document.getElementById("message").textContent="ログインできません。�
 auth.onAuthStateChanged(function(user){
 document.getElementById("login").classList.toggle("hidden",!!user);
 document.getElementById("app").classList.toggle("hidden",!user);
+
 if(user){
 showList("items");
 showList("shopping");
 listenEvents();
 listenTimetables();
+listenAISupplies();
 }else{
 if(timetableListener){
 timetableListener();
 timetableListener=null;
 }
+aiListeners.forEach(function(unsubscribe){
+unsubscribe();
+});
+aiListeners=[];
+aiData={brother:null,sister:null};
 }
 });
 
@@ -280,21 +289,26 @@ snapshot.forEach(function(record){
 var data=record.data();
 var row=document.createElement("div");
 row.className="listrow";
+
 var check=document.createElement("input");
 check.type="checkbox";
 check.checked=!!data.done;
+
 var span=document.createElement("span");
 span.textContent=data.text||"";
 if(data.done)span.className="done";
+
 check.onchange=function(){
 db.collection(name).doc(record.id).update({done:check.checked});
 };
+
 var del=document.createElement("button");
 del.textContent="削除";
 del.className="delete";
 del.onclick=function(){
 db.collection(name).doc(record.id).delete();
 };
+
 row.appendChild(check);
 row.appendChild(span);
 row.appendChild(del);
@@ -309,6 +323,7 @@ function addItem(name,inputId){
 var input=document.getElementById(inputId);
 var value=input.value.trim();
 if(!value)return;
+
 db.collection(name).add({
 text:value,
 done:false,
@@ -348,6 +363,7 @@ document.getElementById("message").textContent="予定を読み込めません�
 function renderCalendar(){
 var calendar=document.getElementById("calendar");
 calendar.innerHTML="";
+
 ["日","月","火","水","木","金","土"].forEach(function(day){
 var cell=document.createElement("div");
 cell.className="weekday";
@@ -358,6 +374,7 @@ calendar.appendChild(cell);
 var year=currentMonth.getFullYear();
 var month=currentMonth.getMonth();
 document.getElementById("monthTitle").textContent=year+"年 "+(month+1)+"月";
+
 var firstDay=new Date(year,month,1).getDay();
 var days=new Date(year,month+1,0).getDate();
 
@@ -369,6 +386,7 @@ for(var d=1;d<=days;d++){
 var key=dateString(new Date(year,month,d));
 var cell=document.createElement("div");
 cell.className="day";
+
 if(key===selectedDate)cell.classList.add("selected");
 if(key===dateString(new Date()))cell.classList.add("today");
 
@@ -392,6 +410,7 @@ selectedDate=dateKey;
 renderCalendar();
 };
 }(key);
+
 calendar.appendChild(cell);
 }
 renderEventList();
@@ -401,22 +420,27 @@ function renderEventList(){
 document.getElementById("selectedDate").textContent="📌 "+selectedDate+" の予定";
 var list=document.getElementById("eventList");
 list.innerHTML="";
+
 var dayEvents=events.filter(function(event){
 return event.date===selectedDate;
 });
+
 if(dayEvents.length===0)list.textContent="予定はまだありません";
 
 dayEvents.forEach(function(event){
 var row=document.createElement("div");
 row.className="eventrow";
+
 var label=document.createElement("span");
 label.textContent=event.person+"："+event.name;
+
 var del=document.createElement("button");
 del.textContent="削除";
 del.className="delete";
 del.onclick=function(){
 db.collection("familyEvents").doc(event.id).delete();
 };
+
 row.appendChild(label);
 row.appendChild(del);
 list.appendChild(row);
@@ -436,6 +460,7 @@ document.getElementById("addEvent").onclick=function(){
 var name=document.getElementById("eventName").value.trim();
 var person=document.getElementById("eventPerson").value;
 if(!name)return;
+
 db.collection("familyEvents").add({
 date:selectedDate,
 name:name,
@@ -457,13 +482,16 @@ function listenTimetables(){
 if(timetableListener){
 timetableListener();
 }
+
 timetableListener=db.collection("timetables").onSnapshot(function(snapshot){
 timetableImages={brother:null,sister:null};
+
 snapshot.forEach(function(record){
 var data=record.data();
 if(record.id==="brother")timetableImages.brother=data.image||null;
 if(record.id==="sister")timetableImages.sister=data.image||null;
 });
+
 showTimetable();
 },function(){
 document.getElementById("uploadStatus").textContent="時間割を読み込めませんでした。";
@@ -483,6 +511,7 @@ function showTimetable(){
 var image=document.getElementById("timetableImage");
 var empty=document.getElementById("noTimetable");
 var data=timetableImages[currentChild];
+
 if(data){
 image.src=data;
 image.className="";
@@ -519,6 +548,7 @@ var status=document.getElementById("uploadStatus");
 status.textContent="画像を準備しています...";
 
 var reader=new FileReader();
+
 reader.onload=function(e){
 var img=new Image();
 
@@ -526,6 +556,7 @@ img.onload=function(){
 var maxWidth=1100;
 var maxHeight=1500;
 var scale=Math.min(1,maxWidth/img.width,maxHeight/img.height);
+
 var canvas=document.createElement("canvas");
 canvas.width=Math.round(img.width*scale);
 canvas.height=Math.round(img.height*scale);
@@ -561,13 +592,164 @@ status.textContent="保存できませんでした。通信や設定を確認し
 img.onerror=function(){
 status.textContent="画像を読み込めませんでした。";
 };
+
 img.src=e.target.result;
 };
 
 reader.onerror=function(){
 status.textContent="画像を読み込めませんでした。";
 };
+
 reader.readAsDataURL(file);
+};
+
+/* AI読み取り結果をFirebaseから受け取る */
+function listenAISupplies(){
+aiListeners.forEach(function(unsubscribe){
+unsubscribe();
+});
+aiListeners=[];
+
+["brother","sister"].forEach(function(child){
+var unsubscribe=db.collection("timetableSupplies").doc(child)
+.onSnapshot(function(doc){
+if(doc.exists){
+aiData[child]=doc.data();
+}else{
+aiData[child]=null;
+}
+renderAISupplies();
+},function(){
+document.getElementById("aiSupplies").textContent=
+"AIの持ち物を読み込めませんでした。";
+});
+
+aiListeners.push(unsubscribe);
+});
+}
+
+function renderAISupplies(){
+var area=document.getElementById("aiSupplies");
+area.innerHTML="";
+
+var all=[];
+["brother","sister"].forEach(function(child){
+var data=aiData[child];
+
+if(!data)return;
+
+if(data.status==="error"){
+var error=document.createElement("div");
+error.className="ai-item";
+error.textContent=(child==="brother"?"兄":"妹")+
+"：AI読み取りエラー。もう一度読み取ってください。";
+area.appendChild(error);
+return;
+}
+
+if(data.status!=="done"||!data.itemsJson)return;
+
+try{
+var items=JSON.parse(data.itemsJson);
+
+items.forEach(function(item){
+if(item.date && item.things && item.things.length){
+all.push({
+date:item.date,
+child:child,
+things:item.things
+});
+}
+});
+}catch(error){
+}
+});
+
+all.sort(function(a,b){
+return a.date.localeCompare(b.date);
+});
+
+if(all.length===0){
+if(!area.textContent){
+area.textContent="まだAIによる読み取り結果はありません。時間割を開いて読み取ってね。";
+}
+return;
+}
+
+var todayKey=dateString(new Date());
+var shown=0;
+
+all.forEach(function(entry){
+if(entry.date<todayKey)return;
+
+var heading=document.createElement("div");
+heading.className="ai-date";
+heading.textContent=entry.date+"（"+(entry.child==="brother"?"兄":"妹")+"）";
+area.appendChild(heading);
+
+entry.things.forEach(function(thing){
+var line=document.createElement("div");
+line.className="ai-item";
+line.textContent="🎒 "+thing;
+area.appendChild(line);
+});
+
+shown++;
+});
+
+if(shown===0){
+area.textContent="今後の持ち物はありません。";
+}
+}
+
+/* Geminiに時間割画像を送信する */
+document.getElementById("aiReadButton").onclick=function(){
+var status=document.getElementById("uploadStatus");
+var imageData=timetableImages[currentChild];
+
+if(!imageData){
+status.textContent="先に時間割の画像を登録してください。";
+return;
+}
+
+if(!auth.currentUser){
+status.textContent="ログインし直してください。";
+return;
+}
+
+status.textContent="AIに送信する準備をしています...";
+
+var comma=imageData.indexOf(",");
+if(comma<0){
+status.textContent="画像データを確認できません。";
+return;
+}
+
+var mimeMatch=imageData.match(/^data:([^;]+);base64,/);
+var mimeType=mimeMatch?mimeMatch[1]:"image/jpeg";
+var imageBase64=imageData.substring(comma+1);
+
+auth.currentUser.getIdToken(true).then(function(idToken){
+status.textContent="Geminiが時間割を読み取っています...";
+
+return fetch(AI_URL,{
+method:"POST",
+mode:"no-cors",
+headers:{
+"Content-Type":"text/plain;charset=utf-8"
+},
+body:JSON.stringify({
+imageBase64:imageBase64,
+mimeType:mimeType,
+child:currentChild,
+idToken:idToken
+})
+});
+}).then(function(){
+status.textContent="AIに送信しました。読み取り結果が届くまで少し待ってね。";
+}).catch(function(error){
+status.textContent="送信できませんでした。通信を確認してください。";
+});
 };
 </script>
 </body>
